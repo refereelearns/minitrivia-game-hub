@@ -9,6 +9,7 @@ import { PlaceholderGame } from "./modules/PlaceholderGame";
 
 import { MathDecide } from "./math-decide/MathDecide";
 import { GuessLanguage } from "./guess-language/GuessLanguage";
+import { ArtAuction } from "./art-auction/ArtAuction";
 
 export interface GameViewProps {
   game: GameEntry;
@@ -47,6 +48,14 @@ export const catalog: GameEntry[] = [
     category: "Language",
     world: "hades",
     view: GuessLanguage,
+  },
+  {
+    id: "art-auction",
+    name: "Masterpiece or Millions?",
+    description: "Guess the artist, era and documented auction price of famous artworks.",
+    category: "Art",
+    world: "hades",
+    view: ArtAuction,
   },
 ];
 
