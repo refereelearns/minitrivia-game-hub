@@ -15,6 +15,7 @@ export interface Question {
   word: string;
   meaning: string;
   language: string;
+  explanation: string;
   choices: string[];
   correctIndex: number;
 }
@@ -79,6 +80,7 @@ export function questionsFor(day: string): Question[] {
         word: entry.word,
         meaning: entry.meaning,
         language: entry.language,
+        explanation: entry.explanation,
         choices,
         correctIndex: choices.indexOf(entry.language),
       };

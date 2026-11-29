@@ -19,6 +19,7 @@ it("saves the daily run and ends after three incorrect choices", () => {
   for (let i = 0; i < 3; i++) {
     const wrongChoice = (questions[i]!.correctIndex + 1) % 4;
     fireEvent.click(screen.getByRole("button", { name: questions[i]!.choices[wrongChoice]! }));
+    expect(screen.getByText(questions[i]!.explanation)).toBeInTheDocument();
     if (i < 2) fireEvent.click(screen.getByText(/Next word/));
   }
   expect(screen.getByText("Out of lives")).toBeInTheDocument();

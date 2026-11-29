@@ -21,6 +21,7 @@ describe("Guess the Language", () => {
       expect(question.choices).toHaveLength(4);
       expect(new Set(question.choices).size).toBe(4);
       expect(question.choices[question.correctIndex]).toBe(question.language);
+      expect(question.explanation.length).toBeGreaterThan(0);
     }
   });
 

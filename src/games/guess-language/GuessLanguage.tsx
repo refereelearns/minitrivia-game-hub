@@ -151,6 +151,9 @@ export function GuessLanguage() {
                   Language: <strong>{question.language}</strong> · means “{question.meaning}” in
                   English
                 </p>
+                <p>
+                  <strong>How to spot it:</strong> {question.explanation}
+                </p>
               </li>
             );
           })}
@@ -201,8 +204,11 @@ export function GuessLanguage() {
           <b>{last.choice === question.correctIndex ? "Correct!" : "Not quite."}</b>
           <p>
             This is <strong>{question.language}</strong>. In English, it means “{question.meaning}”.
-            {last.choice !== question.correctIndex && " One life lost."}
           </p>
+          <p>
+            <strong>How to spot it:</strong> {question.explanation}
+          </p>
+          {last.choice !== question.correctIndex && <p>One life lost.</p>}
           <button className="gl-action" onClick={() => void move("next")}>
             Next word →
           </button>
