@@ -7,9 +7,9 @@ import { routeTree } from "@/routeTree.gen";
 const router = () => createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
 describe("game catalog", () => {
-  it("shows Synonyms in Olympus and Math Decide in Hades", () => {
+  it("shows Synonyms in Olympus and both daily games in Hades", () => {
     expect(gamesForWorld("olympus").map((g) => g.id)).toEqual(["synonyms"]);
-    expect(gamesForWorld("hades").map((g) => g.id)).toEqual(["math-decide"]);
+    expect(gamesForWorld("hades").map((g) => g.id)).toEqual(["math-decide", "guess-the-language"]);
   });
 
   it("puts an extra entry into its world automatically", () => {

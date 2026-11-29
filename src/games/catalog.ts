@@ -8,6 +8,7 @@ import type { WorldId } from "@/worlds/config";
 import { PlaceholderGame } from "./modules/PlaceholderGame";
 
 import { MathDecide } from "./math-decide/MathDecide";
+import { GuessLanguage } from "./guess-language/GuessLanguage";
 
 export interface GameViewProps {
   game: GameEntry;
@@ -38,6 +39,14 @@ export const catalog: GameEntry[] = [
     category: "Numbers",
     world: "hades",
     view: MathDecide,
+  },
+  {
+    id: "guess-the-language",
+    name: "Guess the Language",
+    description: "Identify the language behind each word. Ten questions and three lives every day.",
+    category: "Language",
+    world: "hades",
+    view: GuessLanguage,
   },
 ];
 
