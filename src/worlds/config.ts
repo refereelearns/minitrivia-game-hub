@@ -66,7 +66,7 @@ export const worlds: Record<WorldId, WorldConfig> = {
   hades: {
     id: "hades",
     name: "Hades",
-    title: "Dwelve into the deep",
+    title: "Descend into the deep",
     tagline: "Cold logic, slow embers. Every answer takes you further down.",
     landscape: {
       wide: hadesWide.url,
