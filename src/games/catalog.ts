@@ -45,7 +45,8 @@ export const catalog: GameEntry[] = [
   {
     id: "guess-the-language",
     name: "Guess the Language",
-    description: "Identify the language behind each word. Ten questions and three lives every day.",
+    description:
+      "Identify each language and score points based on your distance from its official territories.",
     category: "Language",
     world: "hades",
     view: GuessLanguage,

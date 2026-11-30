@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   answer,
   done,
-  lives,
   next,
   questionsFor,
   scoreDistance,
@@ -10,7 +9,13 @@ import {
   today,
   type Run,
 } from "@/games/guess-language/daily";
-import { closestArea, countryById } from "@/games/guess-language/map";
+import {
+  closestArea,
+  coordinatesFromPointer,
+  countryAt,
+  countryById,
+  projectCoordinates,
+} from "@/games/guess-language/map";
 import { areasByLanguage } from "@/games/guess-language/regions";
 
 describe("Guess the Language", () => {
@@ -41,7 +46,21 @@ describe("Guess the Language", () => {
     expect(scoreDistance(Math.PI * 6371.0088)).toBe(0);
   });
 
-  it("records scores, advances rounds and ends after three guesses outside the areas", () => {
+  it("finds the selected country and leaves ocean locations unnamed as countries", () => {
+    expect(countryAt(2.3522, 48.8566)).toBe("France");
+    expect(countryAt(0, 0)).toBeNull();
+    const france = projectCoordinates(2.3522, 48.8566)!;
+    const roundTrip = coordinatesFromPointer(france[0], france[1], {
+      left: 0,
+      top: 0,
+      width: 960,
+      height: 500,
+    })!;
+    expect(roundTrip[0]).toBeCloseTo(2.3522, 4);
+    expect(roundTrip[1]).toBeCloseTo(48.8566, 4);
+  });
+
+  it("records points and plays all ten rounds regardless of distance", () => {
     let day = "2026-11-28";
     let foundFrenchRound = false;
     for (let offset = 0; offset < 400 && !foundFrenchRound; offset++) {
@@ -60,17 +79,18 @@ describe("Guess the Language", () => {
     expect(run.answers[0]!.closestCountryName).toBe("Canada");
     expect(run.answers[0]!.points).toBeGreaterThan(900);
     expect(totalScore(run)).toBe(run.answers[0]!.points);
-    expect(lives(run)).toBe(2);
+    expect(done(run)).toBe(false);
     expect(
       answer(run, 2.3522, 48.8566, closestArea(2.3522, 48.8566, questionsFor(day)[0]!.countryIds)),
     ).toBe(run);
     run = next(run);
 
-    for (let i = 1; i <= 2; i++) {
+    for (let index = 1; index < 10; index++) {
       run = answer(run, 0, 0, closestArea(0, 0, questionsFor(day)[run.answers.length]!.countryIds));
-      if (i < 2) run = next(run);
+      expect(done(run)).toBe(index === 9);
+      if (index < 9) run = next(run);
     }
-    expect(lives(run)).toBe(0);
     expect(done(run)).toBe(true);
+    expect(run.answers).toHaveLength(10);
   });
 });

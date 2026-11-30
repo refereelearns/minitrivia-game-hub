@@ -38,7 +38,6 @@ export interface Run {
 }
 
 const questionCount = 10;
-const startingLives = 3;
 const earthRadiusKm = 6371.0088;
 
 function randomFor(day: string) {
@@ -79,13 +78,8 @@ export function questionsFor(day: string): Question[] {
     });
 }
 
-export function lives(run: Run) {
-  const mistakes = run.answers.filter((answer) => !answer.inside);
-  return Math.max(0, startingLives - mistakes.length);
-}
-
 export function done(run: Run) {
-  return lives(run) === 0 || run.answers.length === questionCount;
+  return run.answers.length === questionCount;
 }
 
 export function scoreDistance(distanceKm: number) {

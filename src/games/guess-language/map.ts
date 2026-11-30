@@ -1,4 +1,4 @@
-import { geoContains, geoEqualEarth, geoPath } from "d3-geo";
+import { geoContains, geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import topology from "world-atlas/countries-50m.json";
@@ -23,7 +23,7 @@ for (const country of countries) {
 
 export const mapWidth = 960;
 export const mapHeight = 500;
-export const projection = geoEqualEarth().fitSize([mapWidth, mapHeight], countriesData);
+export const projection = geoNaturalEarth1().fitSize([mapWidth, mapHeight], countriesData);
 const path = geoPath(projection);
 
 export const countryPaths = countries.map((country, index) => ({
@@ -32,6 +32,13 @@ export const countryPaths = countries.map((country, index) => ({
   name: country.properties.name,
   d: path(country) ?? "",
 }));
+
+export function countryAt(longitude: number, latitude: number): string | null {
+  const country = countries.find(
+    (candidate) => candidate.geometry && geoContains(candidate, [longitude, latitude]),
+  );
+  return country?.properties.name ?? null;
+}
 
 const earthRadiusKm = 6371.0088;
 
@@ -155,17 +162,24 @@ export function coordinatesFromPointer(
   clientX: number,
   clientY: number,
   bounds: Pick<DOMRect, "left" | "top" | "width" | "height">,
+  viewBox: { x: number; y: number; width: number; height: number } = {
+    x: 0,
+    y: 0,
+    width: mapWidth,
+    height: mapHeight,
+  },
 ): [number, number] | null {
   if (!bounds.width || !bounds.height) return null;
   if (!projection.invert) return null;
   const point = projection.invert([
-    ((clientX - bounds.left) / bounds.width) * mapWidth,
-    ((clientY - bounds.top) / bounds.height) * mapHeight,
+    viewBox.x + ((clientX - bounds.left) / bounds.width) * viewBox.width,
+    viewBox.y + ((clientY - bounds.top) / bounds.height) * viewBox.height,
   ]);
   if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
   return [point[0], point[1]];
 }
 
-export function projectCoordinates(longitude: number, latitude: number) {
-  return projection([longitude, latitude]);
+export function projectCoordinates(longitude: number, latitude: number): [number, number] | null {
+  const point = projection([longitude, latitude]);
+  return point ? [point[0]!, point[1]!] : null;
 }

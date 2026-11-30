@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Heart } from "lucide-react";
-import { answer, done, lives, next, questionsFor, today, totalScore, type Run } from "./daily";
+import { answer, done, next, questionsFor, today, totalScore, type Run } from "./daily";
 import "./game.css";
 
 const key = (day: string) => "minitrivia:guess-the-language:v3:" + day;
@@ -143,9 +142,9 @@ export function GuessLanguage() {
     return (
       <section className="gl-game">
         <p className="gl-date">Daily challenge · {day}</p>
-        <p>Ten words. Three lives. Pin the place where each language has official status.</p>
+        <p>Ten words. Pin the place where each language has official status.</p>
         <p>Your score is based on the distance to the nearest official territory.</p>
-        <p>A wrong answer costs one life. New words arrive at midnight in Berlin.</p>
+        <p>New words arrive at midnight in Berlin.</p>
         <button className="gl-action" onClick={() => void move("start")}>
           Play today’s challenge →
         </button>
@@ -158,7 +157,7 @@ export function GuessLanguage() {
   if (done(run))
     return (
       <section className="gl-game">
-        <h2>{lives(run) === 0 ? "Out of lives" : "Challenge complete"}</h2>
+        <h2>Challenge complete</h2>
         <strong className="gl-total">{score} pts</strong>
         <p>{run.answers.filter((item) => item.inside).length} guesses inside an official area</p>
         <small>Next challenge at midnight in Berlin.</small>
@@ -200,16 +199,11 @@ export function GuessLanguage() {
         <b>
           Question {index + 1} / {questions.length}
         </b>
-        <span className="gl-hearts" role="img" aria-label={lives(run) + " lives left"}>
-          {[1, 2, 3].map((n) => (
-            <Heart key={n} aria-hidden className={n <= lives(run) ? "full" : ""} />
-          ))}
-        </span>
         <b>{score} pts</b>
       </div>
       <p>Which language is this word from?</p>
       <h2 className="gl-word">{question.word}</h2>
-      <p>Click the map to place your pin, then submit your guess.</p>
+      <p>Place your pin on the map, then submit your guess.</p>
       <Suspense fallback={<p>Loading map…</p>}>
         <WorldMap
           pin={currentPin}
@@ -218,12 +212,6 @@ export function GuessLanguage() {
           highlightedCountries={answered ? question.countryIds : []}
         />
       </Suspense>
-      {!answered && currentPin && (
-        <p className="gl-coordinates">
-          Pin: {Math.abs(currentPin[1]).toFixed(1)}°{currentPin[1] >= 0 ? "N" : "S"},{" "}
-          {Math.abs(currentPin[0]).toFixed(1)}°{currentPin[0] >= 0 ? "E" : "W"}
-        </p>
-      )}
       {answered && last && (
         <div role="status">
           <b>
@@ -241,7 +229,6 @@ export function GuessLanguage() {
           <p>
             <strong>How to spot it:</strong> {question.explanation}
           </p>
-          {!last.inside && <p>One life lost.</p>}
         </div>
       )}
       {!answered ? (
