@@ -1,0 +1,81 @@
+.syn-game {
+  display: grid;
+  gap: 1rem;
+  color: var(--world-surface-ink);
+}
+.syn-game h2 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  line-height: 1;
+}
+.syn-date,
+.syn-game small {
+  color: var(--world-ink-muted);
+}
+.syn-date {
+  font-size: 0.875rem;
+}
+.syn-form {
+  display: grid;
+  gap: 0.6rem;
+}
+.syn-form label {
+  font-weight: 700;
+}
+.syn-error {
+  color: #b42318;
+  font-weight: 600;
+}
+.syn-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.syn-entry input {
+  min-width: 0;
+  flex: 1 1 12rem;
+  border: 1px solid #64748b;
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #fff;
+  color: #172a3a;
+}
+.syn-action {
+  border-radius: 2rem;
+  padding: 0.7rem 1.3rem;
+  background: #ffb194;
+  color: #301811;
+  font-weight: 700;
+  cursor: pointer;
+}
+.syn-action:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.syn-game button:focus-visible,
+.syn-game input:focus-visible,
+.syn-scoring summary:focus-visible {
+  outline: 3px solid var(--world-accent);
+  outline-offset: 3px;
+}
+.syn-result {
+  display: grid;
+  gap: 0.4rem;
+}
+.syn-total {
+  font:
+    bold 3rem Georgia,
+    serif;
+}
+.syn-scoring {
+  border-top: 1px solid #78656b;
+  padding-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.syn-scoring summary {
+  cursor: pointer;
+  color: var(--world-accent);
+}
+.syn-scoring p {
+  margin-top: 0.5rem;
+}

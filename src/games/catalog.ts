@@ -10,6 +10,7 @@ import { PlaceholderGame } from "./modules/PlaceholderGame";
 import { MathDecide } from "./math-decide/MathDecide";
 import { GuessLanguage } from "./guess-language/GuessLanguage";
 import { ArtAuction } from "./art-auction/ArtAuction";
+import { Synonyms } from "./synonyms/Synonyms";
 
 export interface GameViewProps {
   game: GameEntry;
@@ -28,10 +29,10 @@ export const catalog: GameEntry[] = [
   {
     id: "synonyms",
     name: "Synonyms",
-    description: "Find the word that means the same. Placeholder — game coming soon.",
+    description: "Find a rare synonym or related word in today's daily challenge.",
     category: "Language",
     world: "olympus",
-    view: PlaceholderGame,
+    view: Synonyms,
   },
   {
     id: "math-decide",
