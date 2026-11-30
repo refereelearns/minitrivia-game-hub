@@ -107,13 +107,23 @@ export function isRun(value: unknown, day: string): value is Run {
     (candidate.matchedAnswer !== undefined && typeof candidate.matchedAnswer !== "string")
   )
     return false;
-  if (candidate.matchedAnswer === undefined && candidate.points === 0 && candidate.rarity === null)
-    return true;
   const match = matchAnswer(challengeFor(day), candidate.answer);
   return (
     candidate.points === (match?.tier.points ?? 0) &&
     candidate.rarity === (match?.tier.rarity ?? null) &&
     (candidate.matchedAnswer === undefined ||
       normalizeAnswer(candidate.matchedAnswer) === normalizeAnswer(match?.term ?? ""))
+  );
+}
+
+export function isLegacyUnscoredRun(value: unknown, day: string): boolean {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<Run>;
+  return (
+    candidate.day === day &&
+    typeof candidate.answer === "string" &&
+    candidate.matchedAnswer === undefined &&
+    candidate.points === 0 &&
+    candidate.rarity === null
   );
 }

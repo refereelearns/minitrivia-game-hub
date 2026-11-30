@@ -8,6 +8,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("clears an invalid old zero-point run so the player can answer again", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-30T12:00Z"));
+  const key = "minitrivia:synonyms:v1:2026-11-30";
+  localStorage.setItem(
+    key,
+    JSON.stringify({ day: "2026-11-30", answer: "lucios", points: 0, rarity: null }),
+  );
+
+  render(<Synonyms />);
+
+  expect(screen.getByRole("button", { name: "Lock in answer" })).toBeInTheDocument();
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
 it("lets the player retry an unrecognized answer without using the daily attempt", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-30T12:00Z"));
@@ -24,16 +39,22 @@ it("lets the player retry an unrecognized answer without using the daily attempt
   expect(screen.getByText("10 pts")).toBeInTheDocument();
 });
 
-it("corrects a misspelled related word and shows the recognized spelling", () => {
+it("shows a typo correction in the input before allowing re-submission", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-30T12:00Z"));
   render(<Synonyms />);
-  fireEvent.change(screen.getByLabelText("Your synonym or related word"), {
+  const input = screen.getByLabelText("Your synonym or related word") as HTMLInputElement;
+  fireEvent.change(input, {
     target: { value: "happie" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
 
-  expect(screen.getByText(/We read that as/)).toHaveTextContent("happy");
+  expect(input.value).toBe("happy");
+  expect(input).toHaveClass("syn-corrected");
+  expect(screen.queryByText(/We think you meant/)).not.toBeInTheDocument();
+  expect(localStorage.getItem("minitrivia:synonyms:v1:2026-11-30")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
+
   expect(screen.getByText("15 pts")).toBeInTheDocument();
 });
 
@@ -48,9 +69,11 @@ it("locks the only answer for the day and restores the result", () => {
 
   expect(screen.getByText("100 pts")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Lock in answer" })).not.toBeInTheDocument();
-  expect(screen.getByText(/Other accepted answers:/)).toHaveTextContent("beatific");
+  const maxAnswers = screen.getByText(/Maximum-score answers:/);
+  expect(maxAnswers).toHaveTextContent("beatific");
+  expect(maxAnswers).not.toHaveTextContent("glad");
   unmount();
   render(<Synonyms />);
   expect(screen.getByText("100 pts")).toBeInTheDocument();
-  expect(screen.getByText("WALKING on air!", { selector: "strong" })).toBeInTheDocument();
+  expect(screen.getByText("walking on air", { selector: "strong" })).toBeInTheDocument();
 });

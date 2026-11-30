@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { challengeFor, isRun, matchAnswer, normalizeAnswer, today, type Run } from "./daily";
+import {
+  challengeFor,
+  isLegacyUnscoredRun,
+  isRun,
+  matchAnswer,
+  normalizeAnswer,
+  today,
+  type Run,
+} from "./daily";
 import "./game.css";
 
 const key = (day: string) => "minitrivia:synonyms:v1:" + day;
@@ -8,6 +16,10 @@ function read(day: string): Run | null {
   const saved = localStorage.getItem(key(day));
   if (!saved) return null;
   const parsed: unknown = JSON.parse(saved);
+  if (isLegacyUnscoredRun(parsed, day)) {
+    localStorage.removeItem(key(day));
+    return null;
+  }
   if (!isRun(parsed, day)) throw new Error("Saved Synonyms challenge is invalid.");
   return parsed;
 }
@@ -17,6 +29,7 @@ export function Synonyms() {
   const [run, setRun] = useState<Run | null>(null);
   const [answer, setAnswer] = useState("");
   const [answerError, setAnswerError] = useState("");
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [error, setError] = useState(false);
   const pending = useRef(false);
 
@@ -60,6 +73,12 @@ export function Synonyms() {
           setAnswerError("We couldn't match that answer. Try another synonym or related phrase.");
           return;
         }
+        if (match.corrections > 0) {
+          setAnswer(match.term);
+          setAnswerError("");
+          setAwaitingConfirmation(true);
+          return;
+        }
         const saved: Run = {
           day,
           answer: answerToSave,
@@ -69,6 +88,7 @@ export function Synonyms() {
         };
         localStorage.setItem(key(day), JSON.stringify(saved));
         setAnswerError("");
+        setAwaitingConfirmation(false);
         setRun(saved);
       };
       try {
@@ -93,15 +113,9 @@ export function Synonyms() {
   if (!day) return <p>Loading today’s challenge…</p>;
 
   const challenge = challengeFor(day);
+  const maxPoints = Math.max(...challenge.answers.map((tier) => tier.points));
   const otherAnswers = run
-    ? challenge.answers
-        .slice()
-        .sort((left, right) => right.points - left.points)
-        .flatMap((tier) => tier.terms)
-        .filter(
-          (term) => normalizeAnswer(term) !== normalizeAnswer(run.matchedAnswer ?? run.answer),
-        )
-        .slice(0, 5)
+    ? challenge.answers.filter((tier) => tier.points === maxPoints).flatMap((tier) => tier.terms)
     : [];
   return (
     <section className="syn-game">
@@ -115,6 +129,7 @@ export function Synonyms() {
           <div className="syn-entry">
             <input
               id="syn-answer"
+              className={awaitingConfirmation ? "syn-corrected" : undefined}
               autoComplete="off"
               aria-invalid={Boolean(answerError)}
               aria-describedby={answerError ? "syn-answer-error" : undefined}
@@ -124,6 +139,7 @@ export function Synonyms() {
               onChange={(event) => {
                 setAnswer(event.target.value);
                 setAnswerError("");
+                setAwaitingConfirmation(false);
               }}
             />
             <button className="syn-action" type="submit" disabled={!answer.trim()}>
@@ -143,14 +159,8 @@ export function Synonyms() {
       ) : (
         <div className="syn-result" role="status">
           <p>
-            Your answer: <strong>{run.answer}</strong>
+            Your answer: <strong>{run.matchedAnswer ?? run.answer}</strong>
           </p>
-          {run.matchedAnswer &&
-            normalizeAnswer(run.answer) !== normalizeAnswer(run.matchedAnswer) && (
-              <p>
-                We read that as <strong>{run.matchedAnswer}</strong>.
-              </p>
-            )}
           <strong className="syn-total">{run.points} pts</strong>
           <p>
             {run.rarity
@@ -158,7 +168,7 @@ export function Synonyms() {
               : "That answer wasn’t in today’s scoring list, so it earns 0 points."}
           </p>
           <p>
-            Other accepted answers: <strong>{otherAnswers.join(", ")}</strong>
+            Maximum-score answers: <strong>{otherAnswers.join(", ")}</strong>
           </p>
           <small>That’s your answer for today. A new word arrives at midnight in Berlin.</small>
         </div>

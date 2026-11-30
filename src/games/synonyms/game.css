@@ -40,6 +40,37 @@
   background: #fff;
   color: #172a3a;
 }
+.syn-entry input.syn-corrected {
+  border-color: var(--world-accent);
+  animation: syn-correction 650ms ease-out;
+}
+@keyframes syn-correction {
+  0%,
+  100% {
+    transform: translateX(0);
+    background: #fff;
+  }
+  15%,
+  45% {
+    transform: translateX(-3px);
+    background: #fff4cc;
+  }
+  30%,
+  60% {
+    transform: translateX(3px);
+    background: #fff4cc;
+  }
+  75% {
+    transform: translateX(-1px);
+    background: #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .syn-entry input.syn-corrected {
+    animation: none;
+    background: #fff4cc;
+  }
+}
 .syn-action {
   border-radius: 2rem;
   padding: 0.7rem 1.3rem;
