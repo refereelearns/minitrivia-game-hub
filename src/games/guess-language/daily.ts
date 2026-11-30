@@ -1,4 +1,6 @@
 import { words, type WordEntry } from "./questions";
+import { areasByLanguage } from "./regions";
+import type { ClosestArea } from "./map";
 
 const berlin = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Berlin",
@@ -16,12 +18,17 @@ export interface Question {
   meaning: string;
   language: string;
   explanation: string;
-  choices: string[];
-  correctIndex: number;
+  countryIds: string[];
 }
 
 export interface Answer {
-  choice: number;
+  longitude: number;
+  latitude: number;
+  distanceKm: number;
+  points: number;
+  closestCountryId: string;
+  closestCountryName: string;
+  inside: boolean;
 }
 
 export interface Run {
@@ -32,7 +39,7 @@ export interface Run {
 
 const questionCount = 10;
 const startingLives = 3;
-const choiceCount = 4;
+const earthRadiusKm = 6371.0088;
 
 function randomFor(day: string) {
   let seed = 2166136261;
@@ -55,43 +62,25 @@ function shuffled<T>(items: T[], random: () => number) {
   return result;
 }
 
-function normalizedWord(entry: WordEntry) {
-  return entry.word.normalize("NFC").toLocaleLowerCase();
-}
-
 export function questionsFor(day: string): Question[] {
   const random = randomFor(day);
   return shuffled(words, random)
     .slice(0, questionCount)
     .map((entry) => {
-      const distractors = shuffled(
-        words.filter(
-          (candidate) =>
-            candidate.language !== entry.language &&
-            normalizedWord(candidate) !== normalizedWord(entry),
-        ),
-        random,
-      ).slice(0, choiceCount - 1);
-      const choices = shuffled(
-        [entry.language, ...distractors.map((distractor) => distractor.language)],
-        random,
-      );
+      const countryIds = areasByLanguage[entry.language];
+      if (!countryIds?.length) throw new Error("No mapped legal territories for " + entry.language);
       return {
         word: entry.word,
         meaning: entry.meaning,
         language: entry.language,
         explanation: entry.explanation,
-        choices,
-        correctIndex: choices.indexOf(entry.language),
+        countryIds,
       };
     });
 }
 
 export function lives(run: Run) {
-  const questions = questionsFor(run.day);
-  const mistakes = run.answers.filter(
-    (answer, index) => answer.choice !== questions[index]?.correctIndex,
-  );
+  const mistakes = run.answers.filter((answer) => !answer.inside);
   return Math.max(0, startingLives - mistakes.length);
 }
 
@@ -99,16 +88,39 @@ export function done(run: Run) {
   return lives(run) === 0 || run.answers.length === questionCount;
 }
 
-export function answer(run: Run, choice: number): Run {
+export function scoreDistance(distanceKm: number) {
+  const maximumDistanceKm = Math.PI * earthRadiusKm;
+  return Math.round(1000 * Math.max(0, 1 - distanceKm / maximumDistanceKm));
+}
+
+export function answer(run: Run, longitude: number, latitude: number, result: ClosestArea): Run {
   if (
     run.awaitingNext ||
     done(run) ||
-    !Number.isInteger(choice) ||
-    choice < 0 ||
-    choice >= choiceCount
+    !Number.isFinite(longitude) ||
+    !Number.isFinite(latitude) ||
+    longitude < -180 ||
+    longitude > 180 ||
+    latitude < -90 ||
+    latitude > 90
   )
     return run;
-  return { ...run, answers: [...run.answers, { choice }], awaitingNext: true };
+  return {
+    ...run,
+    answers: [
+      ...run.answers,
+      {
+        longitude,
+        latitude,
+        distanceKm: result.distanceKm,
+        points: scoreDistance(result.distanceKm),
+        closestCountryId: result.countryId,
+        closestCountryName: result.countryName,
+        inside: result.inside,
+      },
+    ],
+    awaitingNext: true,
+  };
 }
 
 export function next(run: Run): Run {
@@ -116,8 +128,6 @@ export function next(run: Run): Run {
   return { ...run, awaitingNext: false };
 }
 
-export function correctAnswers(run: Run) {
-  const questions = questionsFor(run.day);
-  return run.answers.filter((answer, index) => answer.choice === questions[index]?.correctIndex)
-    .length;
+export function totalScore(run: Run) {
+  return run.answers.reduce((sum, item) => sum + item.points, 0);
 }

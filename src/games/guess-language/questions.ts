@@ -363,4 +363,11 @@ export const words: WordEntry[] = [
     explanation:
       "The letters “ş” and “ü” are distinctive Turkish characters; “ş” represents the “sh” sound.",
   },
+  {
+    language: "French",
+    word: "Bonjour",
+    meaning: "Hello / Good day",
+    explanation:
+      "The “-our” ending and silent final letters are common clues in French spelling. French has official status in multiple countries, including Canada.",
+  },
 ];

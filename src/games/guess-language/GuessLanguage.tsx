@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Heart } from "lucide-react";
-import { answer, correctAnswers, done, lives, next, questionsFor, today, type Run } from "./daily";
+import { answer, done, lives, next, questionsFor, today, totalScore, type Run } from "./daily";
 import "./game.css";
 
-const key = (day: string) => "minitrivia:guess-the-language:v2:" + day;
+const key = (day: string) => "minitrivia:guess-the-language:v3:" + day;
+const WorldMap = lazy(() => import("./WorldMap").then((module) => ({ default: module.WorldMap })));
 
 function isRun(value: unknown, day: string): value is Run {
   if (!value || typeof value !== "object") return false;
@@ -17,9 +18,20 @@ function isRun(value: unknown, day: string): value is Run {
       (item) =>
         item !== null &&
         typeof item === "object" &&
-        Number.isInteger(item.choice) &&
-        item.choice >= 0 &&
-        item.choice < 4,
+        Number.isFinite(item.longitude) &&
+        item.longitude >= -180 &&
+        item.longitude <= 180 &&
+        Number.isFinite(item.latitude) &&
+        item.latitude >= -90 &&
+        item.latitude <= 90 &&
+        Number.isFinite(item.distanceKm) &&
+        item.distanceKm >= 0 &&
+        Number.isInteger(item.points) &&
+        item.points >= 0 &&
+        item.points <= 1000 &&
+        typeof item.closestCountryId === "string" &&
+        typeof item.closestCountryName === "string" &&
+        typeof item.inside === "boolean",
     )
   );
 }
@@ -32,18 +44,28 @@ function read(day: string): Run | null {
   return parsed;
 }
 
-type Move = "start" | "next" | number;
+type Move = "start" | "next" | "submit";
 
 export function GuessLanguage() {
   const [day, setDay] = useState("");
   const [run, setRun] = useState<Run | null>(null);
+  const [pin, setPin] = useState<[number, number] | null>(null);
   const [error, setError] = useState(false);
   const pending = useRef(false);
 
   const sync = useCallback(() => {
     try {
       const date = today();
-      setRun(read(date));
+      const saved = read(date);
+      setRun(saved);
+      setPin(
+        saved?.awaitingNext
+          ? [
+              saved.answers[saved.answers.length - 1]!.longitude,
+              saved.answers[saved.answers.length - 1]!.latitude,
+            ]
+          : null,
+      );
       setDay(date);
       setError(false);
     } catch {
@@ -70,19 +92,23 @@ export function GuessLanguage() {
     async (action: Move) => {
       if (pending.current || !day) return;
       pending.current = true;
-      const update = () => {
+      const update = async () => {
         if (today() !== day) return sync();
         const saved = read(day);
         if (action === "start" && !saved) {
           const fresh: Run = { day, answers: [], awaitingNext: false };
           localStorage.setItem(key(day), JSON.stringify(fresh));
           setRun(fresh);
+          setPin(null);
           return;
         }
         if (!saved || saved.answers.length !== run?.answers.length) return sync();
         let updated: Run;
-        if (typeof action === "number" && !saved.awaitingNext) {
-          updated = answer(saved, action);
+        if (action === "submit" && !saved.awaitingNext && pin) {
+          const { closestArea } = await import("./map");
+          const question = questionsFor(day)[saved.answers.length]!;
+          const result = closestArea(pin[0], pin[1], question.countryIds);
+          updated = answer(saved, pin[0], pin[1], result);
         } else if (action === "next" && saved.awaitingNext) {
           updated = next(saved);
         } else {
@@ -90,17 +116,18 @@ export function GuessLanguage() {
         }
         localStorage.setItem(key(day), JSON.stringify(updated));
         setRun(updated);
+        if (action === "next") setPin(null);
       };
       try {
         if (navigator.locks) await navigator.locks.request(key(day), update);
-        else update();
+        else await update();
       } catch {
         setError(true);
       } finally {
         pending.current = false;
       }
     },
-    [day, run, sync],
+    [day, pin, run, sync],
   );
 
   if (error)
@@ -116,7 +143,8 @@ export function GuessLanguage() {
     return (
       <section className="gl-game">
         <p className="gl-date">Daily challenge · {day}</p>
-        <p>Ten words. Three lives. Choose the language each word comes from.</p>
+        <p>Ten words. Three lives. Pin the place where each language has official status.</p>
+        <p>Your score is based on the distance to the nearest official territory.</p>
         <p>A wrong answer costs one life. New words arrive at midnight in Berlin.</p>
         <button className="gl-action" onClick={() => void move("start")}>
           Play today’s challenge →
@@ -126,31 +154,30 @@ export function GuessLanguage() {
     );
 
   const questions = questionsFor(run.day);
-  const score = correctAnswers(run);
+  const score = totalScore(run);
   if (done(run))
     return (
       <section className="gl-game">
         <h2>{lives(run) === 0 ? "Out of lives" : "Challenge complete"}</h2>
-        <strong className="gl-total">
-          {score} / {run.answers.length} correct
-        </strong>
+        <strong className="gl-total">{score} pts</strong>
+        <p>{run.answers.filter((item) => item.inside).length} guesses inside an official area</p>
         <small>Next challenge at midnight in Berlin.</small>
         <h3>Your answers</h3>
         <ol className="gl-review">
           {run.answers.map((item, index) => {
             const question = questions[index]!;
-            const correct = item.choice === question.correctIndex;
             return (
               <li key={index}>
                 <b>
-                  {index + 1}. {correct ? "Correct" : "Incorrect"}
+                  {index + 1}. {question.language} · {item.points} pts
                 </b>
                 <p className="gl-word">{question.word}</p>
-                {!correct && <p>Your answer: {question.choices[item.choice]}</p>}
                 <p>
-                  Language: <strong>{question.language}</strong> · means “{question.meaning}” in
-                  English
+                  {item.inside
+                    ? "Inside an official area"
+                    : `${Math.round(item.distanceKm)} km from the nearest official area (${item.closestCountryName})`}
                 </p>
+                <p>Meaning: “{question.meaning}”</p>
                 <p>
                   <strong>How to spot it:</strong> {question.explanation}
                 </p>
@@ -165,6 +192,7 @@ export function GuessLanguage() {
   const index = run.answers.length - (answered ? 1 : 0);
   const question = questions[index]!;
   const last = run.answers[index];
+  const currentPin = answered && last ? ([last.longitude, last.latitude] as [number, number]) : pin;
 
   return (
     <section className="gl-game">
@@ -177,43 +205,55 @@ export function GuessLanguage() {
             <Heart key={n} aria-hidden className={n <= lives(run) ? "full" : ""} />
           ))}
         </span>
-        <b>{score} correct</b>
+        <b>{score} pts</b>
       </div>
       <p>Which language is this word from?</p>
       <h2 className="gl-word">{question.word}</h2>
-      <div className="gl-choices">
-        {question.choices.map((choice, choiceIndex) => (
-          <button
-            key={choice}
-            disabled={answered}
-            className={
-              answered && choiceIndex === question.correctIndex
-                ? "correct"
-                : answered && choiceIndex === last?.choice
-                  ? "miss"
-                  : ""
-            }
-            onClick={() => void move(choiceIndex)}
-          >
-            {choice}
-          </button>
-        ))}
-      </div>
+      <p>Click the map to place your pin, then submit your guess.</p>
+      <Suspense fallback={<p>Loading map…</p>}>
+        <WorldMap
+          pin={currentPin}
+          onPinChange={setPin}
+          onSubmitGuess={() => void move("submit")}
+          highlightedCountries={answered ? question.countryIds : []}
+        />
+      </Suspense>
+      {!answered && currentPin && (
+        <p className="gl-coordinates">
+          Pin: {Math.abs(currentPin[1]).toFixed(1)}°{currentPin[1] >= 0 ? "N" : "S"},{" "}
+          {Math.abs(currentPin[0]).toFixed(1)}°{currentPin[0] >= 0 ? "E" : "W"}
+        </p>
+      )}
       {answered && last && (
         <div role="status">
-          <b>{last.choice === question.correctIndex ? "Correct!" : "Not quite."}</b>
+          <b>
+            {last.inside
+              ? "Inside an official area!"
+              : `${Math.round(last.distanceKm)} km from the nearest official area`}
+          </b>
           <p>
-            This is <strong>{question.language}</strong>. In English, it means “{question.meaning}”.
+            Closest area: <strong>{last.closestCountryName}</strong> · +{last.points} points
+          </p>
+          <p>
+            The language is <strong>{question.language}</strong>. In English, the word means “
+            {question.meaning}”.
           </p>
           <p>
             <strong>How to spot it:</strong> {question.explanation}
           </p>
-          {last.choice !== question.correctIndex && <p>One life lost.</p>}
-          <button className="gl-action" onClick={() => void move("next")}>
-            Next word →
-          </button>
+          {!last.inside && <p>One life lost.</p>}
         </div>
       )}
+      {!answered ? (
+        <button className="gl-action" disabled={!pin} onClick={() => void move("submit")}>
+          Submit guess →
+        </button>
+      ) : (
+        <button className="gl-action" onClick={() => void move("next")}>
+          Next word →
+        </button>
+      )}
+      <small>Map boundaries: Natural Earth via world-atlas.</small>
     </section>
   );
 }

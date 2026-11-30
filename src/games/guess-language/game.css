@@ -54,34 +54,52 @@
   overflow-wrap: anywhere;
   font-size: clamp(1.7rem, 6vw, 3rem) !important;
 }
-.gl-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.65rem;
-}
-.gl-choices button {
-  min-height: 4.5rem;
+.gl-map-frame {
+  overflow: hidden;
   border: 1px solid #77636c;
   border-radius: 1rem;
-  padding: 0.8rem;
-  background: #29252b;
-  font-weight: 600;
-  cursor: pointer;
-  overflow-wrap: anywhere;
+  background: #172a39;
 }
-.gl-choices button:not(:disabled):hover {
-  border-color: #ffc6ae;
+.gl-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
 }
-.gl-choices button:disabled {
-  cursor: default;
+.gl-map:focus-visible {
+  outline: 3px solid #ffceae;
+  outline-offset: -3px;
 }
-.gl-choices .correct {
-  background: #234033;
-  border-color: #91d8ae;
+.gl-map-ocean {
+  fill: #172a39;
 }
-.gl-choices .miss {
-  background: #45242b;
-  border-color: #ef8998;
+.gl-country {
+  fill: #8c8173;
+  stroke: #302d31;
+  stroke-width: 0.65;
+  vector-effect: non-scaling-stroke;
+}
+.gl-country.target {
+  fill: #d97755;
+  stroke: #fff2dd;
+  stroke-width: 1.2;
+}
+.gl-map-pin {
+  fill: #ff3f58;
+  stroke: #fff2dd;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.gl-map-pin circle:first-child {
+  fill: #ff3f58;
+}
+.gl-map-pin circle:last-child {
+  fill: #fff2dd;
+}
+.gl-coordinates {
+  font-variant-numeric: tabular-nums;
 }
 .gl-game button:focus-visible {
   outline: 3px solid #ffceae;
