@@ -1,29 +1,47 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { ArtAuction } from "@/games/art-auction/ArtAuction";
+import { getDailyArtworks } from "@/games/art-auction/daily";
 
 afterEach(cleanup);
 
-it("plays artist, date and price stages for both artworks and shows the sources", () => {
-  render(<ArtAuction />);
+it("plays artist, date and price stages for today's two artworks and shows sources", () => {
+  const date = new Date("2026-12-01T12:00:00Z");
+  const dailyArtworks = getDailyArtworks(date);
+  render(<ArtAuction date={date} />);
   fireEvent.click(screen.getByRole("button", { name: /Enter the auction/ }));
-  expect(document.querySelector(".art-signature-mask")).toHaveAttribute("aria-hidden", "true");
-  expect(document.querySelector(".art-signature-mask")).toHaveStyle({
-    left: "3.8%",
-    top: "98.1%",
-    width: "9.6%",
-    height: "1.7%",
-  });
+  if (dailyArtworks[0].signatureBlur) {
+    expect(document.querySelector(".art-signature-mask")).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector(".art-signature-mask")).toHaveStyle({
+      left: `${dailyArtworks[0].signatureBlur.left}%`,
+      top: `${dailyArtworks[0].signatureBlur.top}%`,
+      width: `${dailyArtworks[0].signatureBlur.width}%`,
+      height: `${dailyArtworks[0].signatureBlur.height}%`,
+    });
+  } else {
+    expect(document.querySelector(".art-signature-mask")).not.toBeInTheDocument();
+  }
   expect(screen.queryByRole("link", { name: "Image source and rights" })).not.toBeInTheDocument();
 
-  const answers = [
-    { type: "choice", choice: "Edvard Munch" },
-    { type: "estimate", label: "Your year estimate", value: "1893" },
-    { type: "estimate", label: "Your price estimate", value: "119.9", scale: "million" },
-    { type: "choice", choice: "Leonardo da Vinci" },
-    { type: "estimate", label: "Your year estimate", value: "1500" },
-    { type: "estimate", label: "Your price estimate", value: "450.3", scale: "million" },
-  ] as const;
+  const answers = dailyArtworks.flatMap((artwork) => [
+    {
+      type: "choice" as const,
+      choice: artwork.questions[0].choices[artwork.questions[0].answer]!,
+    },
+    {
+      type: "estimate" as const,
+      label: "Your year estimate",
+      value: String(artwork.questions[1].answer),
+      points: artwork.questions[1].points,
+    },
+    {
+      type: "estimate" as const,
+      label: "Your price estimate",
+      value: String(artwork.questions[2].answer),
+      scale: "usd" as const,
+      points: artwork.questions[2].points,
+    },
+  ]);
 
   for (const [index, answer] of answers.entries()) {
     if (answer.type === "choice") {
@@ -35,17 +53,43 @@ it("plays artist, date and price stages for both artworks and shows the sources"
         fireEvent.change(screen.getByLabelText("Unit"), { target: { value: answer.scale } });
       }
       fireEvent.click(screen.getByRole("button", { name: "Lock in estimate" }));
-      expect(screen.getByText(/\+300 \/ 300 points|\+500 \/ 500 points/)).toBeInTheDocument();
+      expect(screen.getByText(`+${answer.points} / ${answer.points} points`)).toBeInTheDocument();
     }
     fireEvent.click(screen.getByRole("button", { name: /Next|See results/ }));
     if (index === 2) {
-      expect(document.querySelector(".art-signature-mask")).not.toBeInTheDocument();
+      if (dailyArtworks[1].signatureBlur) {
+        expect(document.querySelector(".art-signature-mask")).toHaveStyle({
+          left: `${dailyArtworks[1].signatureBlur.left}%`,
+        });
+      } else {
+        expect(document.querySelector(".art-signature-mask")).not.toBeInTheDocument();
+      }
     }
   }
 
-  expect(screen.getByText("2000 of 2000 points")).toBeInTheDocument();
+  expect(screen.getByText("1000 of 1000 points")).toBeInTheDocument();
   const imageLinks = screen.getAllByRole("link", { name: "Image source and rights" });
   expect(imageLinks).toHaveLength(2);
   expect(imageLinks[0]).toHaveAttribute("href", expect.stringContaining("commons.wikimedia.org"));
   expect(screen.getAllByRole("link", { name: "Auction source" })).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /Play again/i })).not.toBeInTheDocument();
+});
+
+it("uses the working Dr. Gachet thumbnail and falls back without showing its alt text", () => {
+  const date = new Date("2026-12-02T12:00:00Z");
+  render(<ArtAuction date={date} />);
+  fireEvent.click(screen.getByRole("button", { name: /Enter the auction/ }));
+
+  const image = screen.getByAltText(
+    "A seated doctor rests his head on one hand against a blue background.",
+  );
+  expect(image.getAttribute("src")).toContain("/500px-Portrait_of_Dr._Gachet.jpg");
+
+  fireEvent.error(image);
+  expect(image.getAttribute("src")).toContain("/Special:FilePath/");
+  expect(image).toHaveAttribute("alt", "");
+
+  fireEvent.error(image);
+  expect(screen.getByRole("alert")).toHaveTextContent("This artwork could not be loaded.");
+  expect(image).not.toBeVisible();
 });

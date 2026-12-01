@@ -27,7 +27,6 @@
 }
 .art-figure {
   margin: 0;
-  overflow: hidden;
   border: 1px solid #806c6c;
   border-radius: 1rem;
   background: #171316;
@@ -41,8 +40,9 @@
 .art-figure img {
   display: block;
   width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: 32rem;
+  max-height: min(80vh, 32rem);
   object-fit: contain;
 }
 .art-signature-mask {

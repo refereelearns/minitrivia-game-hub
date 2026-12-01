@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { artworks } from "./artworks";
+import { getDailyArtworks } from "./daily";
 import {
   formatAnswer,
   formatGuess,
@@ -17,13 +17,24 @@ interface Guess {
   points: number;
 }
 
-export function ArtAuction() {
+export function ArtAuction({ date = new Date() }: { date?: Date } = {}) {
+  const [artworks] = useState(() => getDailyArtworks(date));
   const [started, setStarted] = useState(false);
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [estimate, setEstimate] = useState("");
   const [priceScale, setPriceScale] = useState<PriceScale>("million");
   const [estimateError, setEstimateError] = useState("");
+  const [imageUnavailable, setImageUnavailable] = useState(false);
+
+  if (!artworks) {
+    return (
+      <section className="art-game">
+        <p className="art-kicker">Daily collection complete</p>
+        <p>There are no unused artworks available for this date. New unique artworks are needed.</p>
+      </section>
+    );
+  }
 
   const current = guesses.length;
   const totalSteps = artworks.length * 3;
@@ -81,6 +92,7 @@ export function ArtAuction() {
     setSelected(null);
     setEstimate("");
     setEstimateError("");
+    if (stepIndex === 2) setImageUnavailable(false);
   }
 
   if (!started) {
@@ -88,8 +100,8 @@ export function ArtAuction() {
       <section className="art-game">
         <p className="art-kicker">Art knowledge · Hades</p>
         <p>
-          Two famous works, three questions each: identify the artist, estimate the year and enter
-          your own estimate of the documented auction price.
+          Two famous works change daily. Answer three questions about each: identify the artist,
+          estimate the year and enter your own estimate of the documented auction price.
         </p>
         <p className="art-note">
           Enter price estimates in USD, thousands, millions or billions. Prices are historical sale
@@ -107,7 +119,7 @@ export function ArtAuction() {
       <section className="art-game">
         <p className="art-kicker">Round complete</p>
         <h2>
-          {score} of {artworks.length * 1000} points
+          {score} of {artworks.length * 500} points
         </h2>
         <p>Answers and image credits:</p>
         <ol className="art-review">
@@ -122,7 +134,7 @@ export function ArtAuction() {
                 {guesses
                   .filter((guess) => artworks[guess.artwork]?.title === item.title)
                   .reduce((sum, guess) => sum + guess.points, 0)}{" "}
-                / 1,000
+                / 500
               </p>
               <p>{item.saleNote}</p>
               <p className="art-credit">
@@ -138,18 +150,6 @@ export function ArtAuction() {
             </li>
           ))}
         </ol>
-        <button
-          className="art-action"
-          onClick={() => {
-            setGuesses([]);
-            setSelected(null);
-            setEstimate("");
-            setEstimateError("");
-            setStarted(false);
-          }}
-        >
-          Play again
-        </button>
       </section>
     );
   }
@@ -163,12 +163,28 @@ export function ArtAuction() {
           Artwork {artworkIndex + 1} / {artworks.length}
         </b>
         <span>
-          Step {stepIndex + 1} / 3 · {artworkScore} / 1,000 pts
+          Step {stepIndex + 1} / 3 · {artworkScore} / 500 pts
         </span>
       </div>
       <figure className="art-figure">
         <div className="art-image-frame">
-          <img src={artwork.image} alt={artwork.imageAlt} />
+          <img
+            key={artwork.title}
+            src={artwork.image}
+            alt={imageUnavailable ? "" : artwork.imageAlt}
+            hidden={imageUnavailable}
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (!image.dataset.fallbackAttempted) {
+                image.dataset.fallbackAttempted = "true";
+                image.alt = "";
+                image.src = artwork.imageSource.replace("/wiki/File:", "/wiki/Special:FilePath/");
+              } else {
+                setImageUnavailable(true);
+              }
+            }}
+          />
+          {imageUnavailable && <p role="alert">This artwork could not be loaded.</p>}
           {artwork.signatureBlur && (
             <span
               className="art-signature-mask"
