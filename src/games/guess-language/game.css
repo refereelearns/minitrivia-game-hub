@@ -78,7 +78,7 @@
   stroke-width: 1.1;
 }
 .gl-map-content {
-  transition: transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  transition: transform 140ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 .gl-map-frame.is-dragging .gl-map-content {
   transition: none;
@@ -89,7 +89,7 @@
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
-  transition: transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  transition: transform 140ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 .gl-map-pin circle:first-child {
   fill: #ff3f58;

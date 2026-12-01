@@ -1,5 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { answer, done, next, questionsFor, today, totalScore, type Run } from "./daily";
+import {
+  answer,
+  done,
+  next,
+  questionsFor,
+  scoreDistance,
+  today,
+  totalScore,
+  type Run,
+} from "./daily";
 import "./game.css";
 
 const key = (day: string) => "minitrivia:guess-the-language:v3:" + day;
@@ -40,7 +49,16 @@ function read(day: string): Run | null {
   if (!saved) return null;
   const parsed: unknown = JSON.parse(saved);
   if (!isRun(parsed, day)) throw new Error("Saved daily challenge is invalid.");
-  return parsed;
+  const normalized: Run = {
+    ...parsed,
+    answers: parsed.answers.map((item) => ({
+      ...item,
+      points: scoreDistance(item.distanceKm),
+    })),
+  };
+  if (normalized.answers.some((item, index) => item.points !== parsed.answers[index]!.points))
+    localStorage.setItem(key(day), JSON.stringify(normalized));
+  return normalized;
 }
 
 type Move = "start" | "next" | "submit";

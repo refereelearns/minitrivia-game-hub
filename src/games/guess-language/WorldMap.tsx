@@ -23,7 +23,9 @@ interface MapDrag {
   moved: boolean;
 }
 
-const clampZoom = (value: number) => Math.max(1, Math.min(8, value));
+const maxZoom = 24;
+const wheelZoomSpeed = 0.0025;
+const clampZoom = (value: number) => Math.max(1, Math.min(maxZoom, value));
 
 export function WorldMap({
   pin,
@@ -118,15 +120,26 @@ export function WorldMap({
 
     const zoomAtPointer = (event: WheelEvent) => {
       event.preventDefault();
-      const nextZoom = clampZoom(zoom * Math.exp(-event.deltaY * 0.001));
+      const nextZoom = clampZoom(zoom * Math.exp(-event.deltaY * wheelZoomSpeed));
       if (nextZoom === zoom) return;
 
-      const bounds = map.getBoundingClientRect();
-      if (bounds.width && bounds.height) {
-        setCenter([
-          viewX + ((event.clientX - bounds.left) / bounds.width) * viewWidth,
-          viewY + ((event.clientY - bounds.top) / bounds.height) * viewHeight,
-        ]);
+      const currentCenter: [number, number] = [viewX + viewWidth / 2, viewY + viewHeight / 2];
+
+      if (nextZoom > zoom) {
+        const bounds = map.getBoundingClientRect();
+        if (bounds.width && bounds.height) {
+          const pointerPoint: [number, number] = [
+            viewX + ((event.clientX - bounds.left) / bounds.width) * viewWidth,
+            viewY + ((event.clientY - bounds.top) / bounds.height) * viewHeight,
+          ];
+          const focusStrength = Math.min(0.28, Math.log(nextZoom / zoom) * 0.8);
+          setCenter([
+            currentCenter[0] + (pointerPoint[0] - currentCenter[0]) * focusStrength,
+            currentCenter[1] + (pointerPoint[1] - currentCenter[1]) * focusStrength,
+          ]);
+        }
+      } else {
+        setCenter(currentCenter);
       }
       setZoom(nextZoom);
     };
@@ -142,7 +155,7 @@ export function WorldMap({
           type="button"
           aria-label="Zoom in"
           onClick={() => setZoom((current) => clampZoom(current * 1.5))}
-          disabled={zoom >= 8}
+          disabled={zoom >= maxZoom}
         >
           +
         </button>

@@ -41,9 +41,12 @@ describe("Guess the Language", () => {
     expect(newYorkToFrenchArea.distanceKm).toBeGreaterThan(0);
     expect(newYorkToFrenchArea.distanceKm).toBeLessThan(1000);
     expect(closestArea(2.3522, 48.8566, areasByLanguage["French"]!).distanceKm).toBe(0);
-    expect(scoreDistance(0)).toBe(1000);
-    expect(scoreDistance(10000)).toBeGreaterThan(0);
-    expect(scoreDistance(Math.PI * 6371.0088)).toBe(0);
+    expect(scoreDistance(0)).toBe(100);
+    expect(scoreDistance(750)).toBe(75);
+    expect(scoreDistance(1500)).toBe(50);
+    expect(scoreDistance(2999)).toBe(0);
+    expect(scoreDistance(3000)).toBe(0);
+    expect(scoreDistance(10000)).toBe(0);
   });
 
   it("finds the selected country and leaves ocean locations unnamed as countries", () => {
@@ -77,7 +80,8 @@ describe("Guess the Language", () => {
       closestArea(-74.006, 40.7128, questionsFor(day)[0]!.countryIds),
     );
     expect(run.answers[0]!.closestCountryName).toBe("Canada");
-    expect(run.answers[0]!.points).toBeGreaterThan(900);
+    expect(run.answers[0]!.points).toBe(scoreDistance(run.answers[0]!.distanceKm));
+    expect(run.answers[0]!.points).toBeGreaterThan(0);
     expect(totalScore(run)).toBe(run.answers[0]!.points);
     expect(done(run)).toBe(false);
     expect(

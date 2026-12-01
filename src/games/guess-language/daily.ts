@@ -38,7 +38,7 @@ export interface Run {
 }
 
 const questionCount = 10;
-const earthRadiusKm = 6371.0088;
+const zeroScoreDistanceKm = 3000;
 
 function randomFor(day: string) {
   let seed = 2166136261;
@@ -83,8 +83,8 @@ export function done(run: Run) {
 }
 
 export function scoreDistance(distanceKm: number) {
-  const maximumDistanceKm = Math.PI * earthRadiusKm;
-  return Math.round(1000 * Math.max(0, 1 - distanceKm / maximumDistanceKm));
+  const scoreFraction = Math.max(0, Math.min(1, 1 - distanceKm / zeroScoreDistanceKm));
+  return Math.round(100 * scoreFraction);
 }
 
 export function answer(run: Run, longitude: number, latitude: number, result: ClosestArea): Run {

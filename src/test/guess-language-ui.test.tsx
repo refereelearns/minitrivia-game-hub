@@ -1,6 +1,7 @@
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { GuessLanguage } from "@/games/guess-language/GuessLanguage";
+import { today } from "@/games/guess-language/daily";
 import { projectCoordinates } from "@/games/guess-language/map";
 
 afterEach(() => {
@@ -58,6 +59,33 @@ it("places a map pin, submits it, and saves the daily run", async () => {
       expect(wheelEvent.defaultPrevented).toBe(true);
       expect(mapContent.getAttribute("transform")).toBe(maxZoomTransform);
       fireEvent.click(screen.getByRole("button", { name: "Reset map zoom" }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      const readCenter = () => {
+        const transform = mapContent.getAttribute("transform")!;
+        const [, translateX, translateY, scale] = transform.match(
+          /translate\(([-\d.]+)\s+([-\d.]+)\)\s+scale\(([-\d.]+)\)/,
+        )!;
+        return [
+          (480 - Number(translateX)) / Number(scale),
+          (250 - Number(translateY)) / Number(scale),
+        ];
+      };
+      const centerBeforeZoom = readCenter();
+      fireEvent(map, createEvent.wheel(map, { deltaY: -100, clientX: 900, clientY: 100 }));
+      const centerAfterZoom = readCenter();
+      const wheelZoom = Number(
+        mapContent.getAttribute("transform")!.match(/scale\(([-\d.]+)\)/)![1],
+      );
+      expect(wheelZoom).toBeCloseTo(1.5 * Math.exp(0.25), 5);
+      expect(centerAfterZoom[0]).toBeGreaterThan(centerBeforeZoom[0]!);
+      expect(centerAfterZoom[0]! - centerBeforeZoom[0]!).toBeLessThan(150);
+
+      fireEvent(map, createEvent.wheel(map, { deltaY: 40, clientX: 0, clientY: 0 }));
+      const centerAfterZoomOut = readCenter();
+      expect(centerAfterZoomOut[0]).toBeCloseTo(centerAfterZoom[0]!, 5);
+      expect(centerAfterZoomOut[1]).toBeCloseTo(centerAfterZoom[1]!, 5);
+      fireEvent.click(screen.getByRole("button", { name: "Reset map zoom" }));
     }
     const location =
       i === 0 ? projectCoordinates(2.3522, 48.8566)! : ([480, 250] as [number, number]);
@@ -88,4 +116,31 @@ it("places a map pin, submits it, and saves the daily run", async () => {
   render(<GuessLanguage />);
   expect(await screen.findByText("Challenge complete")).toBeInTheDocument();
   expect(document.querySelectorAll(".gl-review li")).toHaveLength(10);
+});
+
+it("recalculates saved points using the current 100-point scale", async () => {
+  const day = today();
+  const storageKey = "minitrivia:guess-the-language:v3:" + day;
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      day,
+      awaitingNext: true,
+      answers: [
+        {
+          longitude: 2.3522,
+          latitude: 48.8566,
+          distanceKm: 0,
+          points: 1000,
+          closestCountryId: "250",
+          closestCountryName: "France",
+          inside: true,
+        },
+      ],
+    }),
+  );
+
+  render(<GuessLanguage />);
+  expect(await screen.findByText("100 pts")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem(storageKey)!).answers[0].points).toBe(100);
 });
