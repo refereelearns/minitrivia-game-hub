@@ -34,23 +34,6 @@
   gap: 0.35rem;
   font-variant-numeric: tabular-nums;
 }
-.md-hearts {
-  display: inline-flex;
-  gap: 0.22rem;
-  align-items: center;
-}
-.md-hearts svg {
-  width: clamp(17px, 4vw, 24px);
-  height: auto;
-  fill: #32161e;
-  stroke: #a16b76;
-  stroke-width: 1.6;
-}
-.md-hearts svg.full {
-  fill: #ff264b;
-  stroke: #ff8396;
-  filter: drop-shadow(0 2px 3px #88002288);
-}
 .md-clock {
   padding: 0.45rem 0.65rem;
   background: #201d21;

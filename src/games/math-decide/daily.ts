@@ -1,4 +1,8 @@
-import { bank, editions, type Question } from "./questions";
+import { bank, editions, q, type Question } from "./questions";
+
+export const questionsPerRun = 10;
+export const accuracyPoints = 75;
+export const speedBonus = 25;
 
 const berlin = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Berlin",
@@ -16,23 +20,73 @@ function mix(n: number) {
   return (n ^ (n >>> 16)) >>> 0;
 }
 
+function freshQuestion(serial: number): Question {
+  const n = Math.floor(serial / 5) + 100;
+  const family = serial % 5;
+  switch (family) {
+    case 0:
+      return q(
+        "Which number is larger?",
+        `${n}^2`,
+        n ** 2,
+        `${n - 1} × ${n + 1}`,
+        (n - 1) * (n + 1),
+        `(${n} − 1)(${n} + 1) = ${n}² − 1, so ${n}² is larger by 1.`,
+      );
+    case 1:
+      return q(
+        "Which number is larger?",
+        `${n} × ${n + 3}`,
+        n * (n + 3),
+        `${n + 1}^2`,
+        (n + 1) ** 2,
+        `The first is ${n ** 2 + 3 * n}; the square is ${n ** 2 + 2 * n + 1}, so the first is larger by ${n - 1}.`,
+      );
+    case 2:
+      return q(
+        "Which number is larger?",
+        `${n} × ${n + 3}`,
+        n * (n + 3),
+        `${n + 1} × ${n + 2}`,
+        (n + 1) * (n + 2),
+        `The second product is ${n ** 2 + 3 * n + 2}, two more than the first product, ${n ** 2 + 3 * n}.`,
+      );
+    case 3:
+      return q(
+        "Which number is larger?",
+        `${n - 2} × ${n + 2}`,
+        (n - 2) * (n + 2),
+        `${n}^2 − 5`,
+        n ** 2 - 5,
+        `(${n} − 2)(${n} + 2) = ${n}² − 4, so it is larger by 1.`,
+      );
+    default:
+      return q(
+        "Which number is larger?",
+        `${n}^2 + ${n}`,
+        n ** 2 + n,
+        `${n} × ${n + 1} − 1`,
+        n * (n + 1) - 1,
+        `The second is ${n} × (${n} + 1) − 1, so the first is larger by 1.`,
+      );
+  }
+}
+
 export function questionsFor(day: string): Question[] {
   const offset = Math.floor((Date.parse(day) - Date.UTC(2026, 10, 27)) / 86400000);
-  return (
-    editions[day] ??
-    bank.map((variants, slot) => {
-      // Each three-day block starts at a slot-specific phase. Reverse or keep
-      // the remaining order per block. Adjacent days never repeat a variant.
-      const phase = Math.abs(offset + slot) % variants.length;
-      const block = Math.floor((offset + slot) / variants.length);
-      const reverse = mix(block * 31 + slot) % 2;
-      const pick = reverse && phase ? variants.length - phase : phase;
-      const initialPhase = slot % variants.length;
-      const initialReverse = mix(Math.floor(slot / variants.length) * 31 + slot) % 2;
-      const first = initialReverse && initialPhase ? variants.length - initialPhase : initialPhase;
-      return variants[(pick - first + variants.length) % variants.length]!;
-    })
-  ).map((question, slot) =>
+  const questions =
+    editions[day]?.slice(0, questionsPerRun) ??
+    (offset >= 3
+      ? Array.from({ length: questionsPerRun }, (_, slot) =>
+          freshQuestion((offset - 3) * questionsPerRun + slot),
+        )
+      : bank
+          .slice(0, questionsPerRun)
+          .map(
+            (variants) =>
+              variants[((offset % variants.length) + variants.length) % variants.length]!,
+          ));
+  return questions.map((question, slot) =>
     mix(offset * 31 + slot) % 2
       ? {
           ...question,
@@ -56,11 +110,8 @@ export interface Run {
   deadline: number | null;
   roundMs?: number;
 }
-export function lives(run: Run) {
-  return 3 - run.answers.filter((a) => a.points === 0).length;
-}
 export function done(run: Run) {
-  return lives(run) === 0 || run.answers.length === run.questions.length;
+  return run.answers.length === run.questions.length;
 }
 export function winner(q: Question) {
   return q.values[0] > q.values[1] ? 0 : 1;
@@ -71,7 +122,7 @@ export function answer(run: Run, side: number | null, now: number): Run {
   if (!remaining) side = null;
   const points =
     side === winner(run.questions[run.answers.length]!)
-      ? 50 + Math.round((25 * remaining) / limit)
+      ? accuracyPoints + Math.round((speedBonus * remaining) / limit)
       : 0;
   return {
     ...run,

@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart } from "lucide-react";
-import { answer, done, limit, lives, questionsFor, today, winner, type Run } from "./daily";
+import {
+  accuracyPoints,
+  answer,
+  done,
+  limit,
+  questionsFor,
+  questionsPerRun,
+  speedBonus,
+  today,
+  winner,
+  type Run,
+} from "./daily";
 import "./game.css";
 
 const key = (day: string) => "minitrivia:math-decide:v1:" + day;
@@ -10,7 +20,16 @@ function read(day: string): Run | null {
   const run: Run = JSON.parse(saved);
   // Keep the original start time if an older 15-second round is resumed.
   if (run.deadline !== null) run.deadline += limit - (run.roundMs ?? 15000);
-  return { ...run, roundMs: limit };
+  const questions = run.questions.slice(0, questionsPerRun);
+  const answers = run.answers.slice(0, questions.length).map((entry, index) => {
+    const remaining = Math.min(limit, Math.max(0, limit - entry.elapsed));
+    const points =
+      entry.side === winner(questions[index]!)
+        ? accuracyPoints + Math.round((speedBonus * remaining) / limit)
+        : 0;
+    return { ...entry, points };
+  });
+  return { ...run, questions, answers, roundMs: limit };
 }
 function Formula({ text }: { text: string }) {
   const [base, exponent] = text.split("^");
@@ -23,7 +42,7 @@ function Formula({ text }: { text: string }) {
 }
 function breakdown(points: number) {
   return points
-    ? `50 for accuracy + ${points - 50} for speed = ${points} pts`
+    ? `${accuracyPoints} for accuracy + ${points - accuracyPoints} for speed = ${points} pts`
     : "0 for accuracy + 0 for speed = 0 pts";
 }
 
@@ -32,10 +51,11 @@ function ScoringGuide() {
     <details className="md-scoring">
       <summary>How scoring works</summary>
       <p>
-        A correct answer earns 50 points. The speed bonus starts at 25 and decreases evenly to 0
-        over 10 seconds, rounded to the nearest whole point. Wrong answers and timeouts earn 0.
+        A correct answer earns {accuracyPoints} points. The speed bonus starts at {speedBonus} and
+        decreases evenly to 0 over {limit / 1000} seconds, rounded to the nearest whole point. Wrong
+        answers and timeouts earn 0.
       </p>
-      <p>Example: answer correctly in 4 seconds → 50 + 15 = 65 points.</p>
+      <p>Example: answer correctly in 4 seconds → 75 + 15 = 90 points.</p>
     </details>
   );
 }
@@ -156,11 +176,11 @@ export function MathDecide() {
       <section className="md-game">
         <p className="md-date">Daily challenge · {day}</p>
         <p>
-          15 comparisons. Three lives. Pick a card or use ← and → within {limit / 1000} seconds.
+          {questionsPerRun} comparisons. Pick a card or use ← and → within {limit / 1000} seconds.
         </p>
         <p>
-          Earn 50 points per correct answer and up to 25 more for speed. A wrong answer or timeout
-          costs one heart.
+          Earn {accuracyPoints} points per correct answer and up to {speedBonus} more for speed.
+          Wrong answers and timeouts earn no points.
         </p>
         <button className="md-action" onClick={() => void move("start")}>
           Play today’s challenge →
@@ -174,7 +194,7 @@ export function MathDecide() {
   if (done(run))
     return (
       <section className="md-game">
-        <h2>{lives(run) === 0 ? "Out of lives" : "Challenge complete"}</h2>
+        <h2>Challenge complete</h2>
         <strong className="md-total">{score} pts</strong>
         <p>
           {run.answers.filter((a) => a.points).length} correct · {run.answers.length} of{" "}
@@ -231,11 +251,6 @@ export function MathDecide() {
         <b>
           Round {index + 1} / {run.questions.length}
         </b>
-        <span className="md-hearts" role="img" aria-label={lives(run) + " lives left"}>
-          {[1, 2, 3].map((n) => (
-            <Heart key={n} aria-hidden className={n <= lives(run) ? "full" : ""} />
-          ))}
-        </span>
         <b>{score} pts</b>
       </div>
       <div key={index} className={"md-clock" + (active && remaining <= 3000 ? " urgent" : "")}>
@@ -266,8 +281,8 @@ export function MathDecide() {
             {last.points
               ? "Correct · +" + last.points + " pts"
               : last.side === null
-                ? "Time’s up · one life lost"
-                : "Incorrect · one life lost"}
+                ? "Time’s up · no points"
+                : "Incorrect · no points"}
           </b>
           <p>{breakdown(last.points)}</p>
           <p>{q.solution}</p>
