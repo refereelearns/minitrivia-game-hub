@@ -37,6 +37,8 @@ Minitrivia ist eine kleine, tägliche Trivia-App mit zwei Welten:
 
 Die Startseite führt zur Weltenauswahl. Jede Welt zeigt ihre eigenen Spiele und verwendet separate Landschaften, Farben, Texturen und Übergänge. Die Welt Hades ist beispielsweise für Mathematik, Sprachen und Kunst konzipiert; Olympus enthält bisher das Synonyme-Spiel.
 
+Die App ist auf Englisch ausgelegt und für englische Nutzer gedacht
+
 ## Spiele
 
 | Spiel | Welt | Kategorie | Tagesmechanik |
