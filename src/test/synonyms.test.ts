@@ -225,11 +225,9 @@ describe("Synonyms", () => {
     });
   });
 
-  it("autocorrects an unlisted answer to the closest vocabulary term", () => {
+  it("does not autocorrect an unrelated or unlisted answer", () => {
     const challenge = challengeFor("2026-11-30");
     expect(scoreAnswer(challenge, "   ")).toBeNull();
-    const match = matchAnswer(challenge, "not-a-word");
-    expect(match?.corrections).toBeGreaterThan(5);
-    expect(challenge.answers.some((tier) => tier.terms.includes(match?.term ?? ""))).toBe(true);
+    expect(matchAnswer(challenge, "not-a-word")).toBeNull();
   });
 });

@@ -17,12 +17,21 @@ const rarityClass = (rarity: string) => `syn-category-${rarity.toLowerCase()}`;
 function read(day: string): Run | null {
   const saved = localStorage.getItem(key(day));
   if (!saved) return null;
-  const parsed: unknown = JSON.parse(saved);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(saved);
+  } catch {
+    localStorage.removeItem(key(day));
+    return null;
+  }
   if (isLegacyUnscoredRun(parsed, day)) {
     localStorage.removeItem(key(day));
     return null;
   }
-  if (!isRun(parsed, day)) throw new Error("Saved Synonyms challenge is invalid.");
+  if (!isRun(parsed, day)) {
+    localStorage.removeItem(key(day));
+    return null;
+  }
   return parsed;
 }
 
@@ -224,8 +233,7 @@ export function Synonyms() {
           )}
           {correctionNotice && <p role="status">{correctionNotice}</p>}
           <small>
-            Related ideas count too. Submit a guess to autocorrect it to the closest answer in
-            today’s word list; the match may surprise you.
+            Related ideas count too. Plausible typos are corrected before you lock in your answer.
           </small>
         </form>
       ) : (
@@ -325,8 +333,8 @@ export function Synonyms() {
           </li>
         </ul>
         <p>
-          Scoring is curated for each word. Unlisted guesses are corrected to the closest accepted
-          answer; check the suggestion before locking it in.
+          Scoring is curated for each word. Only plausible typos are corrected; unrelated guesses
+          are rejected so you can try another word.
         </p>
       </details>
     </section>

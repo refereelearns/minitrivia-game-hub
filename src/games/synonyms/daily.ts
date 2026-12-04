@@ -99,7 +99,7 @@ function editDistance(left: string, right: string) {
   return matrix[left.length]![right.length]!;
 }
 
-function rejectedTermTypoLimit(inputLength: number, candidateLength: number) {
+function typoLimit(inputLength: number, candidateLength: number) {
   const limit = Math.min(5, Math.max(2, Math.ceil(Math.max(inputLength, candidateLength) * 0.35)));
   return Math.min(inputLength, candidateLength) < 5 ? Math.min(limit, 1) : limit;
 }
@@ -122,7 +122,7 @@ export function matchAnswer(challenge: Challenge, answer: string): AnswerMatch |
       const candidate = normalizeAnswer(term);
       return (
         editDistance(normalized, candidate) <=
-        rejectedTermTypoLimit(normalized.length, candidate.length)
+        typoLimit(normalized.length, candidate.length)
       );
     })
   ) {
@@ -144,7 +144,10 @@ export function matchAnswer(challenge: Challenge, answer: string): AnswerMatch |
       }
     }
   }
-  return closest;
+  if (!closest) return null;
+  return closest.corrections <= typoLimit(normalized.length, normalizeAnswer(closest.term).length)
+    ? closest
+    : null;
 }
 
 export function scoreAnswer(challenge: Challenge, answer: string): AnswerTier | null {

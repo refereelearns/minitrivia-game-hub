@@ -131,6 +131,7 @@ npm run dev
 npm run test
 npm run lint
 npm run build
+npm run preview
 ```
 
 Die kleinste sinnvolle Prüfung richtet sich nach dem geänderten Bereich:

@@ -23,7 +23,27 @@ it("clears an invalid old zero-point run so the player can answer again", () => 
   expect(localStorage.getItem(key)).toBeNull();
 });
 
-it("autocorrects an unlisted answer before using the daily attempt", () => {
+it("clears malformed and invalid saved runs so browser storage cannot block the game", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-30T12:00Z"));
+  const key = "minitrivia:synonyms:v1:2026-11-30";
+
+  localStorage.setItem(key, "{broken");
+  const { unmount } = render(<Synonyms />);
+  expect(screen.getByRole("button", { name: "Lock in answer" })).toBeInTheDocument();
+  expect(localStorage.getItem(key)).toBeNull();
+  unmount();
+
+  localStorage.setItem(
+    key,
+    JSON.stringify({ day: "2026-11-30", answer: "glad", points: 999, rarity: "Fake" }),
+  );
+  render(<Synonyms />);
+  expect(screen.getByRole("button", { name: "Lock in answer" })).toBeInTheDocument();
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
+it("rejects an unrelated answer instead of autocorrecting it", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-30T12:00Z"));
   render(<Synonyms />);
@@ -31,14 +51,11 @@ it("autocorrects an unlisted answer before using the daily attempt", () => {
   fireEvent.change(input, { target: { value: "not-a-word" } });
   fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
 
-  expect(input.value).not.toBe("not-a-word");
-  expect(screen.getByRole("status")).toHaveTextContent(
-    `We changed "not-a-word" to "${input.value}"`,
+  expect(input.value).toBe("not-a-word");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn't match that answer",
   );
   expect(localStorage.getItem("minitrivia:synonyms:v1:2026-11-30")).toBeNull();
-
-  fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
-  expect(screen.getByRole("status")).toHaveTextContent(/\d+ pts/);
 });
 
 it("shows a typo correction in the input before allowing re-submission", () => {
