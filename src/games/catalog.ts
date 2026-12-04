@@ -11,6 +11,7 @@ import { MathDecide } from "./math-decide/MathDecide";
 import { GuessLanguage } from "./guess-language/GuessLanguage";
 import { ArtAuction } from "./art-auction/ArtAuction";
 import { Synonyms } from "./synonyms/Synonyms";
+import { EstimateTheSummit } from "./olympus-estimates/EstimateTheSummit";
 
 export interface GameViewProps {
   game: GameEntry;
@@ -33,6 +34,15 @@ export const catalog: GameEntry[] = [
     category: "Language",
     world: "olympus",
     view: Synonyms,
+  },
+  {
+    id: "estimate-the-summit",
+    name: "Estimate the Summit",
+    description:
+      "Estimate facts across changing topics; closer guesses earn more points, with sources for every answer.",
+    category: "Numbers",
+    world: "olympus",
+    view: EstimateTheSummit,
   },
   {
     id: "math-decide",

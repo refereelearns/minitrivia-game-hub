@@ -35,7 +35,7 @@ Minitrivia ist eine kleine, tägliche Trivia-App mit zwei Welten:
 - **Olympus** — helle, alpine Atmosphäre mit zum Aufstieg passenden Spielen.
 - **Hades** — dunklere, tiefer gelegene Atmosphäre mit Wissens-, Zahlen- und Geschicklichkeitsspielen.
 
-Die Startseite führt zur Weltenauswahl. Jede Welt zeigt ihre eigenen Spiele und verwendet separate Landschaften, Farben, Texturen und Übergänge. Die Welt Hades ist beispielsweise für Mathematik, Sprachen und Kunst konzipiert; Olympus enthält bisher das Synonyme-Spiel.
+Die Startseite führt zur Weltenauswahl. Jede Welt zeigt ihre eigenen Spiele und verwendet separate Landschaften, Farben, Texturen und Übergänge. Die Welt Hades ist beispielsweise für Mathematik, Sprachen und Kunst konzipiert; Olympus enthält Sprach- und Zahlenspiele.
 
 Die App ist auf Englisch ausgelegt und für englische Nutzer gedacht
 
@@ -44,6 +44,7 @@ Die App ist auf Englisch ausgelegt und für englische Nutzer gedacht
 | Spiel | Welt | Kategorie | Tagesmechanik |
 |---|---|---|---|
 | Synonyms | Olympus | Language | Ein Wort, eine freie Antwort und seltenere Treffer bringen mehr Punkte. |
+| Estimate the Summit | Olympus | Numbers | Sieben tägliche Schätzfragen aus wechselnden Themengebieten mit Quellenlinks; Genauigkeit und Antwortzeit werden getrennt ausgewertet. Die Ranglisten sind vorläufig nur lokal im Browser sichtbar. |
 | Math Decide | Hades | Numbers | Mehrere Zahlenvergleiche unter Zeitdruck; Punkte für Richtigkeit und Geschwindigkeit. |
 | Guess the Language | Hades | Language | Zehn Wörter werden einer Sprache zugeordnet, indem ein Ort auf der Karte gesetzt wird. |
 | Masterpiece or Millions? | Hades | Art | Zu zwei Kunstwerken werden Künstler, Entstehungsjahr und dokumentierter Auktionspreis geschätzt. |

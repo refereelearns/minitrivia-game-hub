@@ -1,0 +1,151 @@
+.ots-game {
+  display: grid;
+  gap: 1rem;
+  color: var(--world-surface-ink);
+}
+.ots-game h2,
+.ots-game h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  line-height: 1.2;
+}
+.ots-date,
+.ots-category,
+.ots-game small {
+  color: var(--world-ink-muted);
+}
+.ots-date {
+  font-size: 0.875rem;
+}
+.ots-stats,
+.ots-entry-row,
+.ots-ranking-grid li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.ots-stats {
+  font-variant-numeric: tabular-nums;
+}
+.ots-entry {
+  display: grid;
+  gap: 0.6rem;
+}
+.ots-entry label {
+  font-weight: 700;
+}
+.ots-entry-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.ots-entry input {
+  min-width: 0;
+  flex: 1 1 10rem;
+  border: 1px solid #64748b;
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: #fff;
+  color: #172a3a;
+}
+.ots-action {
+  justify-self: start;
+  border-radius: 2rem;
+  padding: 0.7rem 1.3rem;
+  background: var(--world-accent);
+  color: var(--world-accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ots-action:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.ots-game button:focus-visible,
+.ots-game input:focus-visible,
+.ots-game summary:focus-visible {
+  outline: 3px solid var(--world-accent);
+  outline-offset: 3px;
+}
+.ots-feedback,
+.ots-ranking-grid section {
+  display: grid;
+  gap: 0.65rem;
+}
+.ots-feedback strong {
+  font:
+    bold 1.7rem Georgia,
+    serif;
+}
+.ots-review li {
+  padding: 1rem 0;
+  border-top: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+.ots-review li p {
+  margin-top: 0.45rem;
+}
+.ots-game a {
+  color: var(--world-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.ots-category {
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.ots-scoring {
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.ots-scoring summary {
+  cursor: pointer;
+  color: var(--world-accent);
+  font-weight: 700;
+}
+.ots-scoring p {
+  margin-top: 0.5rem;
+}
+.ots-rankings {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding-top: 0.75rem;
+}
+.ots-local-note {
+  font-size: 0.875rem;
+  color: var(--world-ink-muted);
+}
+.ots-ranking-grid {
+  display: grid;
+  gap: 1rem;
+}
+.ots-ranking-grid section {
+  align-content: start;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.9rem;
+  padding: 0.85rem;
+}
+.ots-ranking-grid h3 {
+  font-size: 1.2rem;
+}
+.ots-ranking-grid ol {
+  display: grid;
+  gap: 0.5rem;
+}
+.ots-ranking-grid li {
+  font-variant-numeric: tabular-nums;
+}
+.ots-ranking-grid li strong {
+  white-space: nowrap;
+}
+@media (min-width: 38rem) {
+  .ots-ranking-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

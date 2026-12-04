@@ -8,7 +8,7 @@ const router = () => createRouter({ routeTree, context: { queryClient: new Query
 
 describe("game catalog", () => {
   it("shows Synonyms in Olympus and the games in Hades", () => {
-    expect(gamesForWorld("olympus").map((g) => g.id)).toEqual(["synonyms"]);
+    expect(gamesForWorld("olympus").map((g) => g.id)).toEqual(["synonyms", "estimate-the-summit"]);
     expect(gamesForWorld("hades").map((g) => g.id)).toEqual([
       "math-decide",
       "guess-the-language",
