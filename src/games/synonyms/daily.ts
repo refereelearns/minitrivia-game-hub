@@ -1,4 +1,10 @@
-import { challenges, type AnswerTier, type Challenge } from "./questions";
+import {
+  challenges,
+  excludedExpandedTerms,
+  wordClassRejectedTerms,
+  type AnswerTier,
+  type Challenge,
+} from "./questions";
 
 const berlin = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Berlin",
@@ -6,9 +12,45 @@ const berlin = new Intl.DateTimeFormat("sv-SE", {
   month: "2-digit",
   day: "2-digit",
 });
+const berlinDateTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Europe/Berlin",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
 
 export function today(now = new Date()) {
   return berlin.format(now);
+}
+
+function berlinOffsetMinutes(instant: Date) {
+  const parts = berlinDateTime.formatToParts(instant);
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  const berlinTimeAsUtc = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+  return Math.round((berlinTimeAsUtc - instant.getTime()) / 60_000);
+}
+
+export function nextChallengeAt(now = new Date()) {
+  const [year, month, day] = today(now).split("-").map(Number);
+  const tomorrow = new Date(Date.UTC(year!, month! - 1, day! + 1));
+  const utcMidnight = Date.UTC(
+    tomorrow.getUTCFullYear(),
+    tomorrow.getUTCMonth(),
+    tomorrow.getUTCDate(),
+  );
+  const offset = berlinOffsetMinutes(new Date(utcMidnight));
+  return new Date(utcMidnight - offset * 60_000);
 }
 
 export function challengeFor(day: string): Challenge {
@@ -57,13 +99,35 @@ function editDistance(left: string, right: string) {
   return matrix[left.length]![right.length]!;
 }
 
-function typoLimit(length: number) {
-  return length < 5 ? 1 : Math.min(5, Math.max(2, Math.ceil(length * 0.35)));
+function rejectedTermTypoLimit(inputLength: number, candidateLength: number) {
+  const limit = Math.min(5, Math.max(2, Math.ceil(Math.max(inputLength, candidateLength) * 0.35)));
+  return Math.min(inputLength, candidateLength) < 5 ? Math.min(limit, 1) : limit;
 }
 
 export function matchAnswer(challenge: Challenge, answer: string): AnswerMatch | null {
   const normalized = normalizeAnswer(answer);
   if (!normalized) return null;
+
+  const isExactAcceptedAnswer = challenge.answers.some((tier) =>
+    tier.terms.some((term) => normalizeAnswer(term) === normalized),
+  );
+  const isExactRejectedWordClassAnswer = (wordClassRejectedTerms[challenge.word] ?? []).some(
+    (term) => normalizeAnswer(term) === normalized,
+  );
+  if (!isExactAcceptedAnswer && isExactRejectedWordClassAnswer) return null;
+
+  if (
+    !isExactAcceptedAnswer &&
+    (excludedExpandedTerms[challenge.word] ?? []).some((term) => {
+      const candidate = normalizeAnswer(term);
+      return (
+        editDistance(normalized, candidate) <=
+        rejectedTermTypoLimit(normalized.length, candidate.length)
+      );
+    })
+  ) {
+    return null;
+  }
 
   let closest: AnswerMatch | null = null;
   for (const tier of challenge.answers) {
@@ -71,7 +135,6 @@ export function matchAnswer(challenge: Challenge, answer: string): AnswerMatch |
       const candidate = normalizeAnswer(term);
       const corrections = editDistance(normalized, candidate);
       if (corrections === 0) return { tier, term, corrections };
-      if (corrections > typoLimit(Math.max(normalized.length, candidate.length))) continue;
       if (
         !closest ||
         corrections < closest.corrections ||

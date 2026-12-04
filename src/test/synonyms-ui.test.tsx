@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Synonyms } from "@/games/synonyms/Synonyms";
 
@@ -23,20 +23,22 @@ it("clears an invalid old zero-point run so the player can answer again", () => 
   expect(localStorage.getItem(key)).toBeNull();
 });
 
-it("lets the player retry an unrecognized answer without using the daily attempt", () => {
+it("autocorrects an unlisted answer before using the daily attempt", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-30T12:00Z"));
   render(<Synonyms />);
-  const input = screen.getByLabelText("Your synonym or related word");
+  const input = screen.getByLabelText("Your synonym or related word") as HTMLInputElement;
   fireEvent.change(input, { target: { value: "not-a-word" } });
   fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
 
-  expect(screen.getByRole("alert")).toHaveTextContent("Try another synonym");
+  expect(input.value).not.toBe("not-a-word");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    `We changed "not-a-word" to "${input.value}"`,
+  );
   expect(localStorage.getItem("minitrivia:synonyms:v1:2026-11-30")).toBeNull();
 
-  fireEvent.change(input, { target: { value: "glad" } });
   fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
-  expect(screen.getByText("10 pts")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(/\d+ pts/);
 });
 
 it("shows a typo correction in the input before allowing re-submission", () => {
@@ -63,17 +65,84 @@ it("locks the only answer for the day and restores the result", () => {
   vi.setSystemTime(new Date("2026-11-30T12:00Z"));
   const { unmount } = render(<Synonyms />);
   fireEvent.change(screen.getByLabelText("Your synonym or related word"), {
-    target: { value: "WALKING on air!" },
+    target: { value: "OVERJOYED!" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
 
   expect(screen.getByText("100 pts")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Lock in answer" })).not.toBeInTheDocument();
-  const maxAnswers = screen.getByText(/Maximum-score answers:/);
-  expect(maxAnswers).toHaveTextContent("beatific");
-  expect(maxAnswers).not.toHaveTextContent("glad");
+  const submittedAnswer = screen.getByText("overjoyed", { selector: "strong" });
+  expect(submittedAnswer).toHaveClass("syn-rarity-text", "syn-category-exceptional");
+  expect(submittedAnswer.parentElement).toHaveTextContent("Your answer: overjoyed - Exceptional");
+  expect(screen.queryByText(/Maximum-score answers:/)).not.toBeInTheDocument();
+  expect(screen.queryByText("One word. One final answer. How rare can you get?")).toBeNull();
+  expect(screen.queryByText(/What word or phrase could also describe/)).toBeNull();
+  expect(screen.getByText("New challenge in 11:00:00")).toBeInTheDocument();
   unmount();
   render(<Synonyms />);
   expect(screen.getByText("100 pts")).toBeInTheDocument();
-  expect(screen.getByText("walking on air", { selector: "strong" })).toBeInTheDocument();
+  expect(screen.getByText("overjoyed", { selector: "strong" })).toBeInTheDocument();
+});
+
+it("highlights matching answers in the list and jumps there on search submission", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-30T12:00Z"));
+  render(<Synonyms />);
+  fireEvent.change(screen.getByLabelText("Your synonym or related word"), {
+    target: { value: "glad" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
+
+  expect(screen.getByLabelText("Search answer list")).not.toBeVisible();
+  fireEvent.click(screen.getByText("View all accepted answers and scores"));
+  expect(screen.getByLabelText("Search answer list")).toBeVisible();
+  const searchInput = screen.getByLabelText("Search answer list");
+  fireEvent.change(searchInput, {
+    target: { value: "a" },
+  });
+
+  const rarestMatch = screen.getByText("beatific", { selector: "li" });
+  expect(rarestMatch).toHaveClass("syn-answer-highlight");
+  expect(
+    screen
+      .getAllByRole("listitem")
+      .filter((item) => item.classList.contains("syn-answer-highlight")).length,
+  ).toBeGreaterThan(1);
+  const scrollIntoView = vi.fn();
+  Object.defineProperty(rarestMatch, "scrollIntoView", { value: scrollIntoView });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+  const answerList = screen.getByText("View all accepted answers and scores").closest("details");
+  expect(answerList).toHaveAttribute("open");
+  expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+});
+
+it("shows accepted answers grouped by descending category and points after submission", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-30T12:00Z"));
+  render(<Synonyms />);
+  fireEvent.change(screen.getByLabelText("Your synonym or related word"), {
+    target: { value: "glad" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
+
+  const answerList = screen.getByText("View all accepted answers and scores");
+  fireEvent.click(answerList);
+
+  const answerDetails = answerList.closest("details")!;
+  expect(
+    within(answerDetails)
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent),
+  ).toEqual([
+    "Exceptional · 100 pts",
+    "Rare · 75 pts",
+    "Uncommon · 50 pts",
+    "Familiar · 25 pts",
+    "Related · 15 pts",
+    "Common · 10 pts",
+  ]);
+  expect(screen.getByText("beatific")).toBeInTheDocument();
+  expect(screen.getByText("glad", { selector: "li" })).toBeInTheDocument();
+  expect(within(answerDetails).getAllByRole("listitem")).toHaveLength(200);
 });

@@ -93,6 +93,17 @@
   display: grid;
   gap: 0.4rem;
 }
+.syn-result-answer {
+  font-size: 1.15rem;
+}
+.syn-rarity-text {
+  color: var(--syn-rarity-color);
+  font-weight: 700;
+}
+.syn-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
 .syn-total {
   font:
     bold 3rem Georgia,
@@ -109,4 +120,118 @@
 }
 .syn-scoring p {
   margin-top: 0.5rem;
+}
+.syn-answer-list {
+  border: 1px solid #78656b;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.syn-answer-search {
+  display: grid;
+  gap: 0.5rem;
+}
+.syn-answer-search label {
+  font-weight: 700;
+}
+.syn-search-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.syn-search-entry input {
+  min-width: 0;
+  flex: 1 1 12rem;
+  border: 1px solid #64748b;
+  border-radius: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  background: #fff;
+  color: #172a3a;
+}
+.syn-search-entry button {
+  border: 1px solid #1f647a;
+  border-radius: 2rem;
+  padding: 0.6rem 1.1rem;
+  background: #1f647a;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.syn-search-entry button:focus-visible {
+  outline: 3px solid var(--world-accent);
+  outline-offset: 3px;
+}
+.syn-answer-search [role="alert"] {
+  margin: 0;
+  color: #b42318;
+}
+.syn-answer-list summary {
+  cursor: pointer;
+  color: var(--world-accent);
+  font-weight: 700;
+}
+.syn-answer-list section {
+  margin-top: 0.75rem;
+  border: 1px solid var(--syn-rarity-color);
+  border-left-width: 5px;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--syn-rarity-tint);
+}
+.syn-answer-list h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.syn-rarity-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+.syn-rarity-label::before {
+  width: 0.65rem;
+  height: 0.65rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--syn-rarity-color);
+  content: "";
+}
+.syn-category-exceptional {
+  --syn-rarity-color: #6b4e8a;
+  --syn-rarity-tint: #f5f1f8;
+}
+.syn-category-rare {
+  --syn-rarity-color: #1f647a;
+  --syn-rarity-tint: #eef5f7;
+}
+.syn-category-uncommon {
+  --syn-rarity-color: #b07d29;
+  --syn-rarity-tint: #faf5e9;
+}
+.syn-category-familiar {
+  --syn-rarity-color: #637c4a;
+  --syn-rarity-tint: #f2f5ee;
+}
+.syn-category-related {
+  --syn-rarity-color: #5e9fb3;
+  --syn-rarity-tint: #eff7f9;
+}
+.syn-category-common {
+  --syn-rarity-color: #9c8d78;
+  --syn-rarity-tint: #f5f2ed;
+}
+.syn-answer-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin-top: 0.35rem;
+  padding-left: 1.25rem;
+}
+.syn-answer-list li {
+  padding: 0.15rem 0.35rem;
+}
+.syn-answer-list li.syn-answer-highlight {
+  border-radius: 0.25rem;
+  background: #f6e8bd;
+  box-shadow: inset 0 0 0 2px #b07d29;
+  scroll-margin-block: 35vh;
 }
