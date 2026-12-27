@@ -34,30 +34,22 @@ function GamePage() {
   const worldGames = gamesForWorld(game.world);
   const nextGame = worldGames[worldGames.findIndex((entry) => entry.id === game.id) + 1];
   return (
-    <div className="pt-8 sm:pt-14">
-      <Link
-        to="/$world"
-        params={{ world: game.world }}
-        className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
-      >
-        ← Back to {w.name}
-      </Link>
-      <article className="mt-6 max-w-2xl rounded-3xl bg-world-surface p-6 text-world-surface-ink shadow-xl backdrop-blur-md sm:p-10">
-        <p className="text-xs font-semibold uppercase tracking-wider opacity-70">{game.category}</p>
-        <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">{game.name}</h1>
-        <p className="mt-3 text-lg opacity-85">{game.description}</p>
-        <div className="mt-8 border-t border-current/15 pt-6">
-          <View game={game} />
-        </div>
-      </article>
-      <div className="mt-4">
+    <div className="game-page">
+      <nav className="game-navigation" aria-label="Game navigation">
+        <Link
+          to="/$world"
+          params={{ world: game.world }}
+          className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
+        >
+          ← Back to {w.name}
+        </Link>
         {nextGame ? (
           <Link
             to="/$world/$gameId"
             params={{ world: nextGame.world, gameId: nextGame.id }}
             className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
           >
-            Next game: {nextGame.name} →
+            Next: {nextGame.name} →
           </Link>
         ) : (
           <Link
@@ -68,7 +60,17 @@ function GamePage() {
             Back to {w.name} →
           </Link>
         )}
-      </div>
+      </nav>
+      <article className="game-card w-full rounded-3xl bg-world-surface p-5 text-world-surface-ink shadow-xl backdrop-blur-md sm:p-8 lg:p-10">
+        <header className="game-heading">
+          <p className="text-xs font-semibold uppercase tracking-wider opacity-70">{game.category}</p>
+          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">{game.name}</h1>
+          <p className="game-description mt-3 text-lg opacity-85">{game.description}</p>
+        </header>
+        <div className="game-play mt-8 border-t border-current/15 pt-6">
+          <View game={game} />
+        </div>
+      </article>
     </div>
   );
 }

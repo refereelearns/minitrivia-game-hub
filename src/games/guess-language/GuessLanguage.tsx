@@ -229,26 +229,28 @@ export function GuessLanguage() {
   const currentPin = answered && last ? ([last.longitude, last.latitude] as [number, number]) : pin;
 
   return (
-    <section className="gl-game">
+    <section className={answered ? "gl-game gl-active gl-answered" : "gl-game gl-active"}>
       <div className="gl-stats">
         <b>
           Question {index + 1} / {questions.length}
         </b>
         <b>{score} pts</b>
       </div>
-      <p>Which language is this word from?</p>
+      <p className="gl-question-prompt">Which language is this word from?</p>
       <h2 className="gl-word">{question.word}</h2>
-      <p>Place your pin on the map, then submit your guess.</p>
-      <Suspense fallback={<p>Loading map…</p>}>
-        <WorldMap
-          pin={currentPin}
-          onPinChange={setPin}
-          onSubmitGuess={() => void move("submit")}
-          highlightedCountries={answered ? question.countryIds : []}
-        />
-      </Suspense>
+      <p className="gl-map-prompt">Place your pin on the map, then submit your guess.</p>
+      <div className="gl-map-container">
+        <Suspense fallback={<p>Loading map…</p>}>
+          <WorldMap
+            pin={currentPin}
+            onPinChange={setPin}
+            onSubmitGuess={() => void move("submit")}
+            highlightedCountries={answered ? question.countryIds : []}
+          />
+        </Suspense>
+      </div>
       {answered && last && (
-        <div role="status">
+        <div className="gl-feedback" role="status">
           <b>
             {last.inside
               ? "Inside an official area!"

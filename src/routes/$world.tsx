@@ -14,7 +14,7 @@ export const Route = createFileRoute("/$world")({
 function WorldLayout() {
   const { worldConfig: w } = Route.useRouteContext();
   return (
-    <div style={worldStyle(w)} className="relative min-h-dvh text-world-ink transition-colors duration-700 motion-reduce:transition-none">
+    <div style={worldStyle(w)} className="world-layout relative min-h-dvh text-world-ink transition-colors duration-700 motion-reduce:transition-none">
       <LandscapeLayer active={w.id} />
       {/* Layer 3: real UI */}
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
@@ -23,7 +23,7 @@ function WorldLayout() {
         </Link>
         <WorldSwitch active={w.id} />
       </header>
-      <main className="mx-auto max-w-6xl px-4 pb-10 sm:px-8">
+      <main className="mx-auto w-full px-[clamp(1rem,3vw,3rem)] pb-10">
         <Outlet />
       </main>
     </div>

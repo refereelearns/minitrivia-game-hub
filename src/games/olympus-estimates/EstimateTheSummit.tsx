@@ -377,7 +377,7 @@ export function EstimateTheSummit() {
   const result = answered ? run.answers[questionIndex]! : null;
 
   return (
-    <section className="ots-game">
+    <section className={answered ? "ots-game ots-answered" : "ots-game"}>
       <p className="ots-date">Daily challenge · {day}</p>
       <div className="ots-stats">
         <b>

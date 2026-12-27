@@ -157,7 +157,7 @@ export function ArtAuction({ date = new Date() }: { date?: Date } = {}) {
   if (!artwork || !question) return null;
 
   return (
-    <section className="art-game">
+    <section className={answered ? "art-game art-answered" : "art-game"}>
       <div className="art-stats">
         <b>
           Artwork {artworkIndex + 1} / {artworks.length}

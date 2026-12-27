@@ -23,7 +23,7 @@ function WorldPage() {
   const { worldConfig: w } = Route.useRouteContext();
   const games = gamesForWorld(w.id);
   return (
-    <div className="flex min-h-[calc(100dvh-5rem)] flex-col justify-between gap-10 pt-10 sm:pt-16">
+    <div className="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-6xl flex-col justify-between gap-10 pt-10 sm:pt-16">
       <section className="max-w-xl">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-world-ink-muted">{w.name}</p>
         <h1 className="mt-2 font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">{w.title}</h1>

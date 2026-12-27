@@ -93,6 +93,7 @@ it("places a map pin, submits it, and saves the daily run", async () => {
     fireEvent.click(map, { clientX: location[0], clientY: location[1] });
     if (i === 0) {
       expect(document.querySelector(".gl-map-location")?.textContent).toContain("France");
+      expect(map.querySelector(".gl-map-pin path")?.getAttribute("d")).toMatch(/^M0 0/);
       expect(map.querySelector(".gl-map-content")?.getAttribute("transform")).toBe(
         mapTransformBeforePin,
       );

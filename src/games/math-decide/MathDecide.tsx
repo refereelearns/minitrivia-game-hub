@@ -300,7 +300,7 @@ export function MathDecide() {
         ))}
       </div>
       {!active && (
-        <div role="status">
+        <div className="md-feedback" role="status">
           <b>
             {last.points
               ? "Correct · +" + last.points + " pts"

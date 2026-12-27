@@ -232,8 +232,8 @@ export function WorldMap({
               className="gl-map-pin"
               transform={`translate(${pinPosition[0]},${pinPosition[1]}) scale(${1 / zoom})`}
             >
-              <circle r="13" />
-              <circle r="4" />
+              <path d="M0 0C-3 -5 -12 -16 -12 -24a12 12 0 1 1 24 0c0 8-9 19-12 24Z" />
+              <circle cy="-24" r="4" />
             </g>
           )}
         </g>

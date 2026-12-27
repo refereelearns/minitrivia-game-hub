@@ -49,14 +49,13 @@
   display: block;
   width: 100%;
   height: auto;
-  cursor: crosshair;
+  max-height: 42dvh;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 32 40'%3E%3Cpath d='M16 38C13 33 4 22 4 14a12 12 0 1 1 24 0c0 8-9 19-12 24Z' fill='%23ff3f58' stroke='%23fff2dd' stroke-width='2'/%3E%3Ccircle cx='16' cy='14' r='4' fill='%23fff2dd'/%3E%3C/svg%3E")
+      16 38,
+    crosshair;
   touch-action: manipulation;
 }
-.gl-map.zoomed {
-  cursor: grab;
-}
 .gl-map-frame.is-dragging .gl-map {
-  cursor: grabbing;
   user-select: none;
 }
 .gl-map:focus-visible {
@@ -91,11 +90,9 @@
   pointer-events: none;
   transition: transform 140ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
-.gl-map-pin circle:first-child {
-  fill: #ff3f58;
-}
-.gl-map-pin circle:last-child {
+.gl-map-pin circle {
   fill: #fff2dd;
+  stroke: none;
 }
 .gl-map-controls {
   position: absolute;
@@ -146,4 +143,95 @@
 }
 .gl-review p {
   margin-top: 0.4rem;
+}
+
+@media (min-width: 48rem) {
+  .gl-active {
+    display: grid;
+    grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.4fr);
+    grid-template-areas:
+      "stats stats"
+      "question map"
+      "word map"
+      "instruction map"
+      "feedback map"
+      "action map"
+      "source map";
+    align-items: start;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .gl-active .gl-stats {
+    grid-area: stats;
+  }
+
+  .gl-active .gl-question-prompt {
+    grid-area: question;
+  }
+
+  .gl-active .gl-word {
+    grid-area: word;
+  }
+
+  .gl-active .gl-map-prompt {
+    grid-area: instruction;
+  }
+
+  .gl-active .gl-map-container {
+    grid-area: map;
+  }
+
+  .gl-active .gl-feedback {
+    grid-area: feedback;
+  }
+
+  .gl-active .gl-action {
+    grid-area: action;
+  }
+
+  .gl-active > small {
+    grid-area: source;
+  }
+}
+
+@media (max-height: 700px) {
+  .gl-game {
+    gap: 0.6rem;
+  }
+
+  .gl-map {
+    max-height: 18dvh;
+  }
+
+  .gl-active > p:nth-of-type(2),
+  .gl-active > small {
+    display: none;
+  }
+
+  .gl-answered > p:nth-of-type(1),
+  .gl-feedback > p:nth-of-type(n + 2) {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) and (min-height: 701px) {
+  .gl-answered > .gl-map-prompt,
+  .gl-feedback > p:nth-of-type(n + 2) {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) and (max-height: 600px) {
+  .gl-game {
+    gap: 0.35rem;
+  }
+
+  .gl-active > p:nth-of-type(1),
+  .gl-active > small {
+    display: none;
+  }
+
+  .gl-map {
+    max-height: 14dvh;
+  }
 }

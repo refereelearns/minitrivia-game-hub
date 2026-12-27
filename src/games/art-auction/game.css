@@ -42,7 +42,7 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: min(80vh, 32rem);
+  max-height: min(33dvh, 24rem);
   object-fit: contain;
 }
 .art-signature-mask {
@@ -166,4 +166,66 @@
 .art-feedback {
   display: grid;
   gap: 0.4rem;
+}
+
+.art-answered .art-figure img {
+  max-height: 10dvh;
+}
+
+@media (max-width: 639px) {
+  .art-figure img {
+    max-height: 25dvh;
+  }
+
+  .art-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .art-choices button {
+    min-height: 3.25rem;
+    padding: 0.5rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .art-game {
+    gap: 0.35rem;
+  }
+
+  .art-figure img {
+    max-height: 20dvh;
+  }
+
+  .art-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .art-choices button {
+    min-height: min(3rem, 8vh);
+    padding: 0.5rem;
+  }
+
+  .art-answered .art-figure {
+    display: none;
+  }
+
+  .art-feedback > p:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) and (max-height: 600px) {
+  .art-game {
+    gap: 0.3rem;
+  }
+
+  .art-figure img {
+    max-height: 14dvh;
+  }
+
+  .art-choices button {
+    min-height: 2.5rem;
+  }
 }
