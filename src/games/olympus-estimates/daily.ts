@@ -92,12 +92,12 @@ export function answer(run: Run, value: number, now: number): Run {
     questionStartedAt: null,
     awaitingNext: true,
   };
-  return done(next) ? { ...next, awaitingNext: false } : next;
+  return next;
 }
 
 export function next(run: Run, now: number): Run {
-  if (!run.awaitingNext || done(run)) return run;
-  return { ...run, awaitingNext: false, questionStartedAt: now };
+  if (!run.awaitingNext) return run;
+  return { ...run, awaitingNext: false, questionStartedAt: done(run) ? null : now };
 }
 
 export function totalScore(run: Run) {
@@ -136,7 +136,7 @@ export function isRun(value: unknown, day: string): value is Run {
   if (!validAnswers) return false;
 
   if (candidate.answers.length === questionsPerRun) {
-    return candidate.questionStartedAt === null && !candidate.awaitingNext;
+    return candidate.questionStartedAt === null;
   }
   if (candidate.awaitingNext) return candidate.questionStartedAt === null;
   return (

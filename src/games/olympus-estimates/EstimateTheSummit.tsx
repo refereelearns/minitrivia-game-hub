@@ -230,6 +230,23 @@ export function EstimateTheSummit() {
     [day, nickname, run, sync],
   );
 
+  useEffect(() => {
+    if (!run?.awaitingNext) return;
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.repeat || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("a, input, textarea, select, summary")
+      )
+        return;
+      event.preventDefault();
+      void update("next");
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [run?.awaitingNext, update]);
+
   function submitGuess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Number(guess);
@@ -305,7 +322,7 @@ export function EstimateTheSummit() {
     );
   }
 
-  if (done(run)) {
+  if (done(run) && !run.awaitingNext) {
     const byScore = [...entries].sort(
       (left, right) => right.score - left.score || left.elapsedMs - right.elapsedMs,
     );
@@ -410,7 +427,7 @@ export function EstimateTheSummit() {
             </a>
           </p>
           <button className="ots-action" onClick={() => void update("next")}>
-            Next estimate →
+            {done(run) ? "View results →" : "Next estimate →"}
           </button>
         </div>
       )}

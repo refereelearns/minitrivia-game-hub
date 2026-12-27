@@ -64,6 +64,7 @@ type Move = "start" | "next" | number | null;
 export function MathDecide() {
   const [day, setDay] = useState("");
   const [run, setRun] = useState<Run | null>(null);
+  const [resultsFor, setResultsFor] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(Date.now);
   const pending = useRef(false);
@@ -139,6 +140,29 @@ export function MathDecide() {
     [day, run, sync],
   );
 
+  const continueAfterAnswer = useCallback(() => {
+    if (!run || run.deadline !== null) return;
+    if (done(run)) setResultsFor(day);
+    else void move("next");
+  }, [day, move, run]);
+
+  useEffect(() => {
+    if (!run || run.deadline !== null || (done(run) && resultsFor === day)) return;
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.repeat || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("a, input, textarea, select, summary")
+      )
+        return;
+      event.preventDefault();
+      continueAfterAnswer();
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [continueAfterAnswer, day, resultsFor, run]);
+
   useEffect(() => {
     if (!run?.deadline) return;
     const deadline = run.deadline;
@@ -191,7 +215,7 @@ export function MathDecide() {
     );
 
   const score = run.answers.reduce((sum, a) => sum + a.points, 0);
-  if (done(run))
+  if (done(run) && resultsFor === day)
     return (
       <section className="md-game">
         <h2>Challenge complete</h2>
@@ -286,8 +310,8 @@ export function MathDecide() {
           </b>
           <p>{breakdown(last.points)}</p>
           <p>{q.solution}</p>
-          <button className="md-action" onClick={() => void move("next")}>
-            Next round →
+          <button className="md-action" onClick={continueAfterAnswer}>
+            {done(run) ? "View results →" : "Next round →"}
           </button>
         </div>
       )}

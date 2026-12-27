@@ -39,9 +39,18 @@ it("completes seven estimates and displays separate local rankings", () => {
       "href",
       question.sourceUrl,
     );
-    if (index < questionsPerRun - 1) fireEvent.click(screen.getByText("Next estimate →"));
+    if (index === 0) {
+      fireEvent.keyDown(screen.getByText("Next estimate →"), { key: "Enter" });
+      expect(screen.getByText(/Estimate 2 \/ 7/)).toBeTruthy();
+    } else if (index < questionsPerRun - 1) {
+      fireEvent.click(screen.getByText("Next estimate →"));
+    }
   });
 
+  expect(
+    screen.getByRole("link", { name: questions[questionsPerRun - 1]!.sourceName }),
+  ).toHaveAttribute("href", questions[questionsPerRun - 1]!.sourceUrl);
+  fireEvent.keyDown(screen.getByText("View results →"), { key: "Enter" });
   expect(screen.getByText("Challenge complete · 2026-12-04")).toBeTruthy();
   expect(screen.getByText("700 / 700 points")).toBeTruthy();
   expect(screen.getAllByText("Peak Seeker")).toHaveLength(2);

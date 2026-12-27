@@ -106,9 +106,16 @@ it("places a map pin, submits it, and saves the daily run", async () => {
     else fireEvent.click(screen.getByText(/Submit guess/));
     if (i < 9) {
       expect(await screen.findByRole("status")).toBeInTheDocument();
-      fireEvent.click(screen.getByText(/Next word/));
+      if (i === 0) {
+        fireEvent.keyDown(screen.getByText("Next word →"), { key: "Enter" });
+        expect(screen.getByText("Question 2 / 10")).toBeInTheDocument();
+      } else {
+        fireEvent.click(screen.getByText(/Next word/));
+      }
     }
   }
+  expect(await screen.findByRole("status")).toHaveTextContent("The language is");
+  fireEvent.keyDown(screen.getByText("View results →"), { key: "Enter" });
   expect(await screen.findByText("Challenge complete")).toBeInTheDocument();
   expect(document.querySelectorAll(".gl-review li")).toHaveLength(10);
 

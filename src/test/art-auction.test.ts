@@ -46,8 +46,11 @@ describe("art auction scoring", () => {
     });
     const usedTitles = pairs.flatMap((pair) => pair?.map((artwork) => artwork.title) ?? []);
 
+    expect(pairs).toHaveLength(Math.floor(artworks.length / 2));
+    expect(getDailyArtworks(new Date("2026-12-12T12:00:00Z"))).not.toBeNull();
+    expect(getDailyArtworks(new Date("2026-12-20T12:00:00Z"))).not.toBeNull();
     expect(usedTitles).toHaveLength(artworks.length - (artworks.length % 2));
     expect(new Set(usedTitles).size).toBe(usedTitles.length);
-    expect(getDailyArtworks(new Date("2026-12-06T12:00:00Z"))).toBeNull();
+    expect(getDailyArtworks(new Date("2026-12-28T12:00:00Z"))).toBeNull();
   });
 });

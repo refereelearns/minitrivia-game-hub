@@ -29,11 +29,14 @@ it("warns at three seconds, restores a timeout, and completes after every questi
       document.querySelectorAll(".md-choices button")[1 - winner(questionsFor("2026-11-27")[i]!)]!,
     );
   }
+  expect(screen.getByText(questionsFor("2026-11-27").at(-1)!.solution)).toBeTruthy();
+  fireEvent.click(screen.getByText("View results →"));
   expect(screen.getByText("Challenge complete")).toBeTruthy();
   expect(document.querySelectorAll(".md-review li")).toHaveLength(questionsPerRun);
   expect(document.querySelector(".md-hearts")).toBeNull();
   cleanup();
   render(<MathDecide />);
+  fireEvent.click(screen.getByText("View results →"));
   expect(screen.getByText("Challenge complete")).toBeTruthy();
   act(() => {
     vi.setSystemTime(new Date("2026-11-27T23:00Z"));
@@ -49,9 +52,11 @@ it("awards 1000 points for a perfect 10-question run", () => {
   fireEvent.click(screen.getByText(/Play today/));
   const rounds = questionsFor("2026-11-27");
   rounds.forEach((q, i) => {
-    if (i > 0) fireEvent.click(screen.getByText(/Next round/));
+    if (i === 1) fireEvent.keyDown(screen.getByText("Next round →"), { key: "Enter" });
+    else if (i > 1) fireEvent.click(screen.getByText(/Next round/));
     fireEvent.click(document.querySelectorAll(".md-choices button")[winner(q)]!);
   });
+  fireEvent.keyDown(screen.getByText("View results →"), { key: "Enter" });
   expect(screen.getByText("Challenge complete")).toBeTruthy();
   expect(screen.getAllByText("75 for accuracy + 25 for speed = 100 pts")).toHaveLength(10);
   expect(screen.getByText("1000 pts")).toBeTruthy();

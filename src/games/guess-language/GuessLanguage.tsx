@@ -147,6 +147,23 @@ export function GuessLanguage() {
     [day, pin, run, sync],
   );
 
+  useEffect(() => {
+    if (!run?.awaitingNext) return;
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.repeat || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("a, input, textarea, select, summary, .gl-map-controls")
+      )
+        return;
+      event.preventDefault();
+      void move("next");
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [move, run?.awaitingNext]);
+
   if (error)
     return (
       <p>
@@ -172,7 +189,7 @@ export function GuessLanguage() {
 
   const questions = questionsFor(run.day);
   const score = totalScore(run);
-  if (done(run))
+  if (done(run) && !run.awaitingNext)
     return (
       <section className="gl-game">
         <h2>Challenge complete</h2>
@@ -255,7 +272,7 @@ export function GuessLanguage() {
         </button>
       ) : (
         <button className="gl-action" onClick={() => void move("next")}>
-          Next word →
+          {done(run) ? "View results →" : "Next word →"}
         </button>
       )}
       <small>Map boundaries: Natural Earth via world-atlas.</small>

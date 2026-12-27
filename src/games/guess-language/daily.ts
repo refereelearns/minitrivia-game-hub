@@ -118,7 +118,7 @@ export function answer(run: Run, longitude: number, latitude: number, result: Cl
 }
 
 export function next(run: Run): Run {
-  if (!run.awaitingNext || done(run)) return run;
+  if (!run.awaitingNext) return run;
   return { ...run, awaitingNext: false };
 }
 

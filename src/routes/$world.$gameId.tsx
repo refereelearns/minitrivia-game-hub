@@ -1,5 +1,5 @@
 import { Link, createFileRoute, notFound, redirect } from "@tanstack/react-router";
-import { findGame } from "@/games/catalog";
+import { findGame, gamesForWorld } from "@/games/catalog";
 
 export const Route = createFileRoute("/$world/$gameId")({
   beforeLoad: ({ params }) => {
@@ -31,6 +31,8 @@ function GamePage() {
   const { gameId } = Route.useParams();
   const game = findGame(gameId)!;
   const View = game.view;
+  const worldGames = gamesForWorld(game.world);
+  const nextGame = worldGames[worldGames.findIndex((entry) => entry.id === game.id) + 1];
   return (
     <div className="pt-8 sm:pt-14">
       <Link
@@ -48,6 +50,25 @@ function GamePage() {
           <View game={game} />
         </div>
       </article>
+      <div className="mt-4">
+        {nextGame ? (
+          <Link
+            to="/$world/$gameId"
+            params={{ world: nextGame.world, gameId: nextGame.id }}
+            className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
+          >
+            Next game: {nextGame.name} →
+          </Link>
+        ) : (
+          <Link
+            to="/$world"
+            params={{ world: game.world }}
+            className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
+          >
+            Back to {w.name} →
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
