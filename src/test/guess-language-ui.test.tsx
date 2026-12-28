@@ -2,7 +2,7 @@ import { cleanup, createEvent, fireEvent, render, screen } from "@testing-librar
 import { afterEach, expect, it, vi } from "vitest";
 import { GuessLanguage } from "@/games/guess-language/GuessLanguage";
 import { today } from "@/games/guess-language/daily";
-import { projectCoordinates } from "@/games/guess-language/map";
+import { mapHeight, mapWidth, projectCoordinates } from "@/games/guess-language/map";
 
 afterEach(() => {
   cleanup();
@@ -24,27 +24,56 @@ it("places a map pin, submits it, and saves the daily run", async () => {
     vi.spyOn(map, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
-      width: 960,
-      height: 500,
-      right: 960,
-      bottom: 500,
+      width: mapWidth,
+      height: mapHeight,
+      right: mapWidth,
+      bottom: mapHeight,
       x: 0,
       y: 0,
       toJSON: () => ({}),
     });
     if (i === 0) {
       const mapContent = map.querySelector(".gl-map-content")!;
+      const worldWindow = mapContent.querySelector("rect")!;
       const initialTransform = mapContent.getAttribute("transform");
+      const zoomOut = screen.getByRole("button", { name: "Zoom out" });
+      expect(zoomOut).toBeDisabled();
+      expect(worldWindow).toHaveAttribute("width", String(mapWidth));
+      expect(worldWindow).toHaveAttribute("height", String(mapHeight));
+      const pointer = (type: string, clientX: number, clientY: number) => {
+        const event = new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY });
+        Object.defineProperty(event, "pointerId", { value: 1 });
+        fireEvent(map, event);
+      };
+
+      const france = projectCoordinates(2.3522, 48.8566)!;
+      pointer("pointerdown", 10, 10);
+      pointer("pointermove", 25 + mapWidth * 2, 30 + mapHeight * 2);
+      pointer("pointerup", 25 + mapWidth * 2, 30 + mapHeight * 2);
+      expect(mapContent.getAttribute("transform")).not.toBe(initialTransform);
+      expect(worldWindow).toHaveAttribute("y", "0");
+      expect(worldWindow).toHaveAttribute("width", String(mapWidth));
+      fireEvent.click(map, { clientX: 25, clientY: 30 });
+      expect(map.querySelector(".gl-map-pin")).toBeNull();
+      fireEvent.click(map, { clientX: france[0] + 15, clientY: france[1] });
+      expect(document.querySelector(".gl-map-location")).toHaveTextContent("France");
+      fireEvent.click(screen.getByRole("button", { name: "Reset map zoom" }));
+
       fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
       expect(mapContent.getAttribute("transform")).not.toBe(initialTransform);
       const zoomedTransform = mapContent.getAttribute("transform");
-      fireEvent.mouseDown(map, { button: 0, clientX: 480, clientY: 250 });
-      fireEvent.mouseMove(window, { clientX: 530, clientY: 270 });
-      fireEvent.mouseUp(window);
+      pointer("pointerdown", 480, 250);
+      pointer("pointermove", 530, 270 + mapHeight * 2);
+      pointer("pointerup", 530, 270 + mapHeight * 2);
       expect(mapContent.getAttribute("transform")).not.toBe(zoomedTransform);
-      fireEvent.click(map, { clientX: 530, clientY: 270 });
-      expect(map.querySelector(".gl-map-pin")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Reset map zoom" }));
+      expect(worldWindow).toHaveAttribute("y", "0");
+      pointer("pointerdown", 480, 250);
+      pointer("pointermove", 480, 250 - mapHeight * 2);
+      pointer("pointerup", 480, 250 - mapHeight * 2);
+      expect(
+        Number(worldWindow.getAttribute("y")) + Number(worldWindow.getAttribute("height")),
+      ).toBe(mapHeight);
+      fireEvent.click(zoomOut);
       expect(mapContent.getAttribute("transform")).toBe(initialTransform);
 
       const zoomIn = screen.getByRole("button", { name: "Zoom in" });
@@ -67,8 +96,8 @@ it("places a map pin, submits it, and saves the daily run", async () => {
           /translate\(([-\d.]+)\s+([-\d.]+)\)\s+scale\(([-\d.]+)\)/,
         )!;
         return [
-          (480 - Number(translateX)) / Number(scale),
-          (250 - Number(translateY)) / Number(scale),
+          (mapWidth / 2 - Number(translateX)) / Number(scale),
+          (mapHeight / 2 - Number(translateY)) / Number(scale),
         ];
       };
       const centerBeforeZoom = readCenter();

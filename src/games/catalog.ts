@@ -22,6 +22,7 @@ export interface GameEntry {
   name: string;
   description: string;
   category: string;
+  artwork: string;
   world: WorldId;
   view: ComponentType<GameViewProps>;
 }
@@ -32,6 +33,7 @@ export const catalog: GameEntry[] = [
     name: "Synonyms",
     description: "Find a rare synonym or related word in today's daily challenge.",
     category: "Language",
+    artwork: "/pixel/dictionary.png",
     world: "olympus",
     view: Synonyms,
   },
@@ -41,6 +43,7 @@ export const catalog: GameEntry[] = [
     description:
       "Estimate facts across changing topics; closer guesses earn more points, with sources for every answer.",
     category: "Numbers",
+    artwork: "/pixel/summit.png",
     world: "olympus",
     view: EstimateTheSummit,
   },
@@ -49,6 +52,7 @@ export const catalog: GameEntry[] = [
     name: "Math Decide",
     description: "Pick the larger value before time runs out. A fresh challenge every day.",
     category: "Numbers",
+    artwork: "/pixel/calculator.png",
     world: "hades",
     view: MathDecide,
   },
@@ -58,6 +62,7 @@ export const catalog: GameEntry[] = [
     description:
       "Identify each language and score points based on your distance from its official territories.",
     category: "Language",
+    artwork: "/pixel/globe.png",
     world: "hades",
     view: GuessLanguage,
   },
@@ -66,6 +71,7 @@ export const catalog: GameEntry[] = [
     name: "Masterpiece or Millions?",
     description: "Guess the artist, era and documented auction price of famous artworks.",
     category: "Art",
+    artwork: "/pixel/gallery.png",
     world: "hades",
     view: ArtAuction,
   },

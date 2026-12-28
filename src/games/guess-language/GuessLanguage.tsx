@@ -229,55 +229,60 @@ export function GuessLanguage() {
   const currentPin = answered && last ? ([last.longitude, last.latitude] as [number, number]) : pin;
 
   return (
-    <section className={answered ? "gl-game gl-active gl-answered" : "gl-game gl-active"}>
-      <div className="gl-stats">
-        <b>
-          Question {index + 1} / {questions.length}
-        </b>
-        <b>{score} pts</b>
-      </div>
-      <p className="gl-question-prompt">Which language is this word from?</p>
-      <h2 className="gl-word">{question.word}</h2>
-      <p className="gl-map-prompt">Place your pin on the map, then submit your guess.</p>
+    <section className="gl-game gl-active">
       <div className="gl-map-container">
         <Suspense fallback={<p>Loading map…</p>}>
           <WorldMap
             pin={currentPin}
             onPinChange={setPin}
             onSubmitGuess={() => void move("submit")}
+            locked={answered}
             highlightedCountries={answered ? question.countryIds : []}
           />
         </Suspense>
       </div>
-      {answered && last && (
-        <div className="gl-feedback" role="status">
+      <div className="gl-overlay">
+        <div className="gl-stats">
           <b>
-            {last.inside
-              ? "Inside an official area!"
-              : `${Math.round(last.distanceKm)} km from the nearest official area`}
+            Question {index + 1} / {questions.length}
           </b>
-          <p>
-            Closest area: <strong>{last.closestCountryName}</strong> · +{last.points} points
-          </p>
-          <p>
-            The language is <strong>{question.language}</strong>. In English, the word means “
-            {question.meaning}”.
-          </p>
-          <p>
-            <strong>How to spot it:</strong> {question.explanation}
-          </p>
+          <b>{score} pts</b>
         </div>
-      )}
-      {!answered ? (
-        <button className="gl-action" disabled={!pin} onClick={() => void move("submit")}>
-          Submit guess →
-        </button>
-      ) : (
-        <button className="gl-action" onClick={() => void move("next")}>
-          {done(run) ? "View results →" : "Next word →"}
-        </button>
-      )}
-      <small>Map boundaries: Natural Earth via world-atlas.</small>
+        <p>Which language is this word from?</p>
+        <h2 className="gl-word">{question.word}</h2>
+        {answered && last ? (
+          <>
+            <div className="gl-feedback" role="status">
+              <p>
+                The language is <strong>{question.language}</strong>. In English, the word means “
+                {question.meaning}”.
+              </p>
+              <p>
+                <b>
+                  {last.inside
+                    ? "Inside an official area!"
+                    : `${Math.round(last.distanceKm)} km from the nearest official area`}
+                </b>
+                <br />
+                Closest area: <strong>{last.closestCountryName}</strong> · +{last.points} points
+              </p>
+              <p>
+                <strong>How to spot it:</strong> {question.explanation}
+              </p>
+            </div>
+            <button className="gl-action" onClick={() => void move("next")}>
+              {done(run) ? "View results →" : "Next word →"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p>Place your pin on the map, then submit your guess.</p>
+            <button className="gl-action" disabled={!pin} onClick={() => void move("submit")}>
+              Submit guess →
+            </button>
+          </>
+        )}
+      </div>
     </section>
   );
 }

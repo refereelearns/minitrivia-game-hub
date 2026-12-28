@@ -36,38 +36,33 @@ function GamePage() {
   return (
     <div className="game-page">
       <nav className="game-navigation" aria-label="Game navigation">
-        <Link
-          to="/$world"
-          params={{ world: game.world }}
-          className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
-        >
+        <Link to="/$world" params={{ world: game.world }} className="arcade-button">
           ← Back to {w.name}
         </Link>
         {nextGame ? (
           <Link
             to="/$world/$gameId"
             params={{ world: nextGame.world, gameId: nextGame.id }}
-            className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
+            className="arcade-button"
           >
             Next: {nextGame.name} →
           </Link>
         ) : (
-          <Link
-            to="/$world"
-            params={{ world: game.world }}
-            className="inline-flex items-center gap-1 rounded-full bg-world-surface px-4 py-2 text-sm font-semibold text-world-surface-ink backdrop-blur-md outline-none focus-visible:ring-2 focus-visible:ring-world-accent"
-          >
+          <Link to="/$world" params={{ world: game.world }} className="arcade-button">
             Back to {w.name} →
           </Link>
         )}
       </nav>
-      <article className="game-card w-full rounded-3xl bg-world-surface p-5 text-world-surface-ink shadow-xl backdrop-blur-md sm:p-8 lg:p-10">
+      <article className="game-card" data-game={game.id}>
         <header className="game-heading">
-          <p className="text-xs font-semibold uppercase tracking-wider opacity-70">{game.category}</p>
-          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">{game.name}</h1>
-          <p className="game-description mt-3 text-lg opacity-85">{game.description}</p>
+          <img src={game.artwork} alt="" width="96" height="96" />
+          <div>
+            <p className="game-tile-category">{game.category}</p>
+            <h1>{game.name}</h1>
+            <p className="game-description">{game.description}</p>
+          </div>
         </header>
-        <div className="game-play mt-8 border-t border-current/15 pt-6">
+        <div className="game-play">
           <View game={game} />
         </div>
       </article>

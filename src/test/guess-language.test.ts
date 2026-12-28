@@ -11,9 +11,12 @@ import {
 } from "@/games/guess-language/daily";
 import {
   closestArea,
+  coordinatesAtMapPoint,
   coordinatesFromPointer,
   countryAt,
   countryById,
+  mapHeight,
+  mapWidth,
   projectCoordinates,
 } from "@/games/guess-language/map";
 import { areasByLanguage } from "@/games/guess-language/regions";
@@ -53,14 +56,51 @@ describe("Guess the Language", () => {
     expect(countryAt(2.3522, 48.8566)).toBe("France");
     expect(countryAt(0, 0)).toBeNull();
     const france = projectCoordinates(2.3522, 48.8566)!;
-    const roundTrip = coordinatesFromPointer(france[0], france[1], {
+    const bounds = {
       left: 0,
       top: 0,
-      width: 960,
-      height: 500,
-    })!;
+      width: mapWidth,
+      height: mapHeight,
+    };
+    const roundTrip = coordinatesFromPointer(france[0], france[1], bounds)!;
     expect(roundTrip[0]).toBeCloseTo(2.3522, 4);
     expect(roundTrip[1]).toBeCloseTo(48.8566, 4);
+    for (const column of [-2, 4]) {
+      const repeated = coordinatesFromPointer(france[0], france[1], bounds, {
+        x: column * mapWidth,
+        y: 0,
+        width: mapWidth,
+        height: mapHeight,
+      })!;
+      expect(repeated[0]).toBeCloseTo(roundTrip[0], 4);
+      expect(repeated[1]).toBeCloseTo(roundTrip[1], 4);
+      expect(countryAt(...repeated)).toBe("France");
+    }
+    expect(coordinatesFromPointer(france[0], -1, bounds)).toBeNull();
+    expect(coordinatesFromPointer(france[0], mapHeight + 1, bounds)).toBeNull();
+    expect(
+      coordinatesFromPointer(mapWidth / 8, france[1], bounds, {
+        x: -mapWidth / 2,
+        y: 0,
+        width: mapWidth * 2,
+        height: mapHeight,
+      }),
+    ).toBeNull();
+  });
+
+  it("uses a rectangular projection with increasing latitude spacing toward the poles", () => {
+    const equator = projectCoordinates(0, 0)!;
+    const tropics = projectCoordinates(0, 20)!;
+    const arctic = projectCoordinates(0, 60)!;
+    const farNorth = projectCoordinates(0, 80)!;
+    expect(tropics[0]).toBe(equator[0]);
+    expect(arctic[1] - farNorth[1]).toBeGreaterThan(equator[1] - tropics[1]);
+    expect(coordinatesAtMapPoint(equator[0], 0)?.[1]).toBeCloseTo(90);
+    expect(coordinatesAtMapPoint(equator[0], mapHeight)?.[1]).toBeCloseTo(-90);
+    const [x, y] = projectCoordinates(140, -65)!;
+    const inverse = coordinatesAtMapPoint(x, y)!;
+    expect(inverse[0]).toBeCloseTo(140);
+    expect(inverse[1]).toBeCloseTo(-65);
   });
 
   it("records points and plays all ten rounds regardless of distance", () => {

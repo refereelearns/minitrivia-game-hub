@@ -1,4 +1,5 @@
-import { geoContains, geoNaturalEarth1, geoPath } from "d3-geo";
+import { geoContains, geoPath, geoProjection } from "d3-geo";
+import type { GeoRawProjection } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import topology from "world-atlas/countries-50m.json";
@@ -22,14 +23,25 @@ for (const country of countries) {
 }
 
 export const mapWidth = 960;
-export const mapHeight = 500;
-export const projection = geoNaturalEarth1().fitSize([mapWidth, mapHeight], countriesData);
+export const mapHeight = 660;
+// Miller's cylindrical latitude spacing, fitted to the game's rectangular atlas.
+const millerHeight = (Math.PI * mapHeight) / (mapWidth * Math.log(Math.tan(Math.PI * 0.45)));
+const miller: GeoRawProjection = (longitude, latitude) => [
+  longitude,
+  millerHeight * Math.log(Math.tan(Math.PI / 4 + 0.4 * latitude)),
+];
+miller.invert = (x, y) => [x, (Math.atan(Math.exp(y / millerHeight)) - Math.PI / 4) / 0.4];
+
+export const projection = geoProjection(miller)
+  .scale(mapWidth / (2 * Math.PI))
+  .translate([mapWidth / 2, mapHeight / 2])
+  .precision(0.2);
 const path = geoPath(projection);
 
-export const countryPaths = countries.map((country, index) => ({
-  id: country.id === undefined ? "unmapped-" + country.properties.name : String(country.id),
-  key: String(country.id ?? country.properties.name) + "-" + index,
-  name: country.properties.name,
+export const coastlinePath = path(feature(topology, topology.objects.land)) ?? "";
+export const countryPaths = countries.map((country) => ({
+  id: String(country.id ?? country.properties.name),
+  bounds: path.bounds(country),
   d: path(country) ?? "",
 }));
 
@@ -158,6 +170,11 @@ export function closestArea(
   return closest;
 }
 
+export function wrap(value: number, period: number): number {
+  const remainder = value % period;
+  return remainder < 0 ? remainder + period : remainder;
+}
+
 export function coordinatesFromPointer(
   clientX: number,
   clientY: number,
@@ -170,13 +187,20 @@ export function coordinatesFromPointer(
   },
 ): [number, number] | null {
   if (!bounds.width || !bounds.height) return null;
-  if (!projection.invert) return null;
-  const point = projection.invert([
-    viewBox.x + ((clientX - bounds.left) / bounds.width) * viewBox.width,
+  const offsetX = ((clientX - bounds.left) / bounds.width) * viewBox.width;
+  const margin = Math.max(0, (viewBox.width - mapWidth) / 2);
+  if (offsetX < margin || offsetX >= viewBox.width - margin) return null;
+  return coordinatesAtMapPoint(
+    viewBox.x + offsetX,
     viewBox.y + ((clientY - bounds.top) / bounds.height) * viewBox.height,
-  ]);
+  );
+}
+
+export function coordinatesAtMapPoint(x: number, y: number): [number, number] | null {
+  if (!projection.invert || y < 0 || y > mapHeight) return null;
+  const point = projection.invert([wrap(x, mapWidth), y]);
   if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
-  return [point[0], point[1]];
+  return [Math.max(-180, Math.min(180, point[0])), Math.max(-90, Math.min(90, point[1]))];
 }
 
 export function projectCoordinates(longitude: number, latitude: number): [number, number] | null {

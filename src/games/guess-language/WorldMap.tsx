@@ -1,118 +1,146 @@
-import { useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent, PointerEvent } from "react";
+import { NauticalMap } from "./NauticalMap";
 import {
+  coordinatesAtMapPoint,
   coordinatesFromPointer,
   countryAt,
-  countryPaths,
   mapHeight,
   mapWidth,
   projectCoordinates,
+  wrap,
 } from "./map";
 
+type Point = [number, number];
+
 interface WorldMapProps {
-  pin: [number, number] | null;
-  onPinChange: (coordinates: [number, number]) => void;
+  pin: Point | null;
+  onPinChange: (coordinates: Point) => void;
   onSubmitGuess: () => void;
   highlightedCountries?: string[];
+  locked: boolean;
 }
 
 interface MapDrag {
+  pointerId: number;
   startX: number;
   startY: number;
-  viewBox: { x: number; y: number; width: number; height: number };
+  center: Point;
   moved: boolean;
 }
 
+const initialCenter: Point = [mapWidth / 2, mapHeight / 2];
+const minZoom = 1;
 const maxZoom = 24;
 const wheelZoomSpeed = 0.0025;
-const clampZoom = (value: number) => Math.max(1, Math.min(maxZoom, value));
+const clampZoom = (value: number) => Math.max(minZoom, Math.min(maxZoom, value));
+
+function clampLatitudeCenter(y: number, visibleHeight: number) {
+  const halfHeight = Math.min(visibleHeight, mapHeight) / 2;
+  return Math.max(halfHeight, Math.min(mapHeight - halfHeight, y));
+}
 
 export function WorldMap({
   pin,
   onPinChange,
   onSubmitGuess,
-  highlightedCountries = [],
+  highlightedCountries,
+  locked,
 }: WorldMapProps) {
-  const highlighted = new Set(highlightedCountries);
   const mapRef = useRef<SVGSVGElement>(null);
   const drag = useRef<MapDrag | null>(null);
   const suppressClick = useRef(false);
-  const [zoom, setZoom] = useState(1);
-  const [center, setCenter] = useState<[number, number]>([mapWidth / 2, mapHeight / 2]);
-  const [isDragging, setIsDragging] = useState(false);
-  const viewWidth = mapWidth / zoom;
-  const viewHeight = mapHeight / zoom;
-  const viewX = Math.max(0, Math.min(mapWidth - viewWidth, center[0] - viewWidth / 2));
-  const viewY = Math.max(0, Math.min(mapHeight - viewHeight, center[1] - viewHeight / 2));
+  const [zoom, setZoom] = useState(minZoom);
+  const [[centerX, savedCenterY], setCenter] = useState(initialCenter);
+  const [viewport, setViewport] = useState({ width: mapWidth, height: mapHeight });
+  const baseScale = Math.min(viewport.width / mapWidth, viewport.height / mapHeight);
+  const scale = baseScale * zoom;
+  const viewWidth = viewport.width / scale;
+  const viewHeight = viewport.height / scale;
+  const centerY = clampLatitudeCenter(savedCenterY, viewHeight);
   const viewBox = {
-    x: viewX,
-    y: viewY,
+    x: centerX - viewWidth / 2,
+    y: centerY - viewHeight / 2,
     width: viewWidth,
     height: viewHeight,
   };
+  // The pattern can cross the date line, but its window never spans more than one world.
+  const worldWidth = Math.min(viewWidth, mapWidth);
+  const worldHeight = Math.min(viewHeight, mapHeight);
+  const worldX = centerX - worldWidth / 2;
+  const worldY = centerY - worldHeight / 2;
+  const pinPosition = pin ? projectCoordinates(pin[0], pin[1]) : null;
+  const pinX = pinPosition ? worldX + wrap(pinPosition[0] - worldX, mapWidth) : null;
+  const selectedCountry = useMemo(() => (pin ? countryAt(pin[0], pin[1]) : null), [pin]);
+
+  const changeZoom = useCallback(
+    (value: number, x = centerX, y = centerY) => {
+      const nextZoom = clampZoom(value);
+      setZoom(nextZoom);
+      setCenter(
+        nextZoom === minZoom
+          ? initialCenter
+          : [wrap(x, mapWidth), clampLatitudeCenter(y, viewport.height / (baseScale * nextZoom))],
+      );
+    },
+    [baseScale, centerX, centerY, viewport.height],
+  );
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setViewport({ width, height });
+    });
+    observer.observe(map);
+    return () => observer.disconnect();
+  }, []);
+
   const movePin = (event: MouseEvent<SVGSVGElement>) => {
     if (suppressClick.current) {
       suppressClick.current = false;
       return;
     }
+    if (locked) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const coordinates = coordinatesFromPointer(event.clientX, event.clientY, bounds, viewBox);
     if (coordinates) onPinChange(coordinates);
   };
-  const pinPosition = pin ? projectCoordinates(pin[0], pin[1]) : null;
-  const selectedCountry = pin ? countryAt(pin[0], pin[1]) : null;
 
-  const startDrag = (event: MouseEvent<SVGSVGElement>) => {
+  const startDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0 || drag.current) return;
     suppressClick.current = false;
-    if (event.button !== 0 || zoom <= 1) return;
-    event.preventDefault();
     drag.current = {
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      viewBox,
+      center: [centerX, centerY],
       moved: false,
     };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
-  useEffect(() => {
-    const moveDrag = (event: globalThis.MouseEvent) => {
-      const activeDrag = drag.current;
-      if (!activeDrag) return;
+  const moveDrag = (event: PointerEvent<SVGSVGElement>) => {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - activeDrag.startX;
+    const deltaY = event.clientY - activeDrag.startY;
+    if (!activeDrag.moved && Math.hypot(deltaX, deltaY) < 3) return;
+    activeDrag.moved = true;
+    setCenter([
+      wrap(activeDrag.center[0] - deltaX / scale, mapWidth),
+      clampLatitudeCenter(activeDrag.center[1] - deltaY / scale, viewHeight),
+    ]);
+  };
 
-      const deltaX = event.clientX - activeDrag.startX;
-      const deltaY = event.clientY - activeDrag.startY;
-      if (!activeDrag.moved && Math.hypot(deltaX, deltaY) < 3) return;
-      activeDrag.moved = true;
-      setIsDragging(true);
-
-      const bounds = mapRef.current?.getBoundingClientRect();
-      if (!bounds?.width || !bounds.height) return;
-      event.preventDefault();
-      setCenter([
-        activeDrag.viewBox.x +
-          activeDrag.viewBox.width / 2 -
-          (deltaX * activeDrag.viewBox.width) / bounds.width,
-        activeDrag.viewBox.y +
-          activeDrag.viewBox.height / 2 -
-          (deltaY * activeDrag.viewBox.height) / bounds.height,
-      ]);
-    };
-
-    const endDrag = () => {
-      const activeDrag = drag.current;
-      if (!activeDrag) return;
-      drag.current = null;
-      setIsDragging(false);
-      if (activeDrag.moved) suppressClick.current = true;
-    };
-
-    window.addEventListener("mousemove", moveDrag);
-    window.addEventListener("mouseup", endDrag);
-    return () => {
-      window.removeEventListener("mousemove", moveDrag);
-      window.removeEventListener("mouseup", endDrag);
-    };
-  }, []);
+  const endDrag = (event: PointerEvent<SVGSVGElement>) => {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+    drag.current = null;
+    suppressClick.current = activeDrag.moved;
+  };
 
   useEffect(() => {
     const map = mapRef.current;
@@ -120,83 +148,56 @@ export function WorldMap({
 
     const zoomAtPointer = (event: WheelEvent) => {
       event.preventDefault();
+      if (drag.current) return;
       const nextZoom = clampZoom(zoom * Math.exp(-event.deltaY * wheelZoomSpeed));
       if (nextZoom === zoom) return;
-
-      const currentCenter: [number, number] = [viewX + viewWidth / 2, viewY + viewHeight / 2];
-
       if (nextZoom > zoom) {
         const bounds = map.getBoundingClientRect();
-        if (bounds.width && bounds.height) {
-          const pointerPoint: [number, number] = [
-            viewX + ((event.clientX - bounds.left) / bounds.width) * viewWidth,
-            viewY + ((event.clientY - bounds.top) / bounds.height) * viewHeight,
-          ];
-          const focusStrength = Math.min(0.28, Math.log(nextZoom / zoom) * 0.8);
-          setCenter([
-            currentCenter[0] + (pointerPoint[0] - currentCenter[0]) * focusStrength,
-            currentCenter[1] + (pointerPoint[1] - currentCenter[1]) * focusStrength,
-          ]);
-        }
+        const focusStrength = Math.min(0.28, Math.log(nextZoom / zoom) * 0.8);
+        const offsetX = (event.clientX - bounds.left - bounds.width / 2) / scale;
+        const offsetY = (event.clientY - bounds.top - bounds.height / 2) / scale;
+        changeZoom(nextZoom, centerX + offsetX * focusStrength, centerY + offsetY * focusStrength);
       } else {
-        setCenter(currentCenter);
+        changeZoom(nextZoom);
       }
-      setZoom(nextZoom);
     };
 
     map.addEventListener("wheel", zoomAtPointer, { passive: false });
     return () => map.removeEventListener("wheel", zoomAtPointer);
-  }, [viewX, viewY, viewWidth, viewHeight, zoom]);
+  }, [centerX, centerY, changeZoom, scale, zoom]);
 
   return (
-    <div className={isDragging ? "gl-map-frame is-dragging" : "gl-map-frame"}>
-      <div className="gl-map-controls" aria-label="Map zoom controls">
-        <button
-          type="button"
-          aria-label="Zoom in"
-          onClick={() => setZoom((current) => clampZoom(current * 1.5))}
-          disabled={zoom >= maxZoom}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom out"
-          onClick={() => setZoom((current) => clampZoom(current / 1.5))}
-          disabled={zoom <= 1}
-        >
-          −
-        </button>
-        <button
-          type="button"
-          aria-label="Reset map zoom"
-          onClick={() => {
-            setZoom(1);
-            setCenter([mapWidth / 2, mapHeight / 2]);
-          }}
-        >
-          Reset
-        </button>
-      </div>
+    <div className="gl-map-frame">
+      <NauticalMap
+        view={viewBox}
+        area={{ x: worldX, y: worldY, width: worldWidth, height: worldHeight }}
+        width={viewport.width}
+        height={viewport.height}
+        scale={scale}
+        highlightedCountries={highlightedCountries}
+      />
       <svg
         ref={mapRef}
-        className={zoom > 1 ? "gl-map zoomed" : "gl-map"}
-        viewBox={`0 0 ${mapWidth} ${mapHeight}`}
+        className="gl-map"
+        viewBox={`0 0 ${viewport.width} ${viewport.height}`}
         role="application"
-        aria-label="Interactive world map. Click to place your guess. Use the mouse wheel to zoom, hold the left mouse button and drag to move the map; arrow keys move the pin."
+        aria-label="Interactive world map. Drag to move, scroll to zoom, or click to place your guess. Arrow keys move the pin."
         tabIndex={0}
         onClick={movePin}
-        onMouseDown={startDrag}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
         onKeyDown={(event) => {
+          if (locked) return;
           if (event.key === "Enter" && pin) {
             event.preventDefault();
             onSubmitGuess();
             return;
           }
-          if (!pin) return;
-          const [longitude, latitude] = pin;
           const step = event.shiftKey ? 5 : 1;
-          const change: Record<string, [number, number]> = {
+          const change: Record<string, Point> = {
             ArrowLeft: [-step, 0],
             ArrowRight: [step, 0],
             ArrowUp: [0, step],
@@ -205,48 +206,63 @@ export function WorldMap({
           const delta = change[event.key];
           if (delta) {
             event.preventDefault();
-            const coordinates: [number, number] = [
-              Math.max(-180, Math.min(180, longitude + delta[0])),
-              Math.max(-85, Math.min(85, latitude + delta[1])),
-            ];
-            onPinChange(coordinates);
+            const origin = pin ?? coordinatesAtMapPoint(centerX, centerY);
+            if (!origin) return;
+            const [longitude, latitude] = origin;
+            onPinChange([
+              wrap(longitude + delta[0] + 180, 360) - 180,
+              Math.max(-90, Math.min(90, latitude + delta[1])),
+            ]);
           }
         }}
       >
-        <rect width={mapWidth} height={mapHeight} className="gl-map-ocean" />
         <g
           className="gl-map-content"
-          transform={`translate(${-viewBox.x * zoom} ${-viewBox.y * zoom}) scale(${zoom})`}
+          transform={`translate(${-viewBox.x * scale} ${-viewBox.y * scale}) scale(${scale})`}
         >
-          {countryPaths.map((country) => (
-            <path
-              key={country.key}
-              d={country.d}
-              className={highlighted.has(country.id) ? "gl-country target" : "gl-country"}
-            >
-              <title>{country.name}</title>
-            </path>
-          ))}
-          {pinPosition && (
+          <rect x={worldX} y={worldY} width={worldWidth} height={worldHeight} fill="transparent" />
+          {pinPosition && pinX !== null && pinX < worldX + worldWidth && (
             <g
               className="gl-map-pin"
-              transform={`translate(${pinPosition[0]},${pinPosition[1]}) scale(${1 / zoom})`}
+              transform={`translate(${pinX},${pinPosition[1]}) scale(${1 / scale})`}
             >
-              <path d="M0 0C-3 -5 -12 -16 -12 -24a12 12 0 1 1 24 0c0 8-9 19-12 24Z" />
-              <circle cy="-24" r="4" />
+              <path d="M0 0H-2V-4H-5V-8H-8V-12H-11V-17H-13V-27H-10V-31H-6V-34H6V-31H10V-27H13V-17H11V-12H8V-8H5V-4H2V0Z" />
+              <rect className="gl-map-pin-center" x="-4" y="-26" width="8" height="8" />
             </g>
           )}
         </g>
       </svg>
-      <p className="gl-map-location" aria-live="polite">
-        {pin ? (
-          <>
-            Selected location: <strong>{selectedCountry ?? "Open ocean"}</strong>
-          </>
-        ) : (
-          "Click the map to place your pin."
-        )}
-      </p>
+      <div className="gl-map-tools">
+        <div className="gl-map-controls" role="group" aria-label="Map zoom controls">
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => changeZoom(zoom * 1.5)}
+            disabled={zoom >= maxZoom}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => changeZoom(zoom / 1.5)}
+            disabled={zoom <= minZoom}
+          >
+            −
+          </button>
+          <button type="button" aria-label="Reset map zoom" onClick={() => changeZoom(minZoom)}>
+            Reset
+          </button>
+        </div>
+        <p className="gl-map-location" aria-live="polite">
+          {pin && (
+            <>
+              Selected location: <strong>{selectedCountry ?? "Open ocean"}</strong>
+            </>
+          )}
+        </p>
+      </div>
+      <small className="gl-map-credit">Map boundaries: Natural Earth via world-atlas.</small>
     </div>
   );
 }

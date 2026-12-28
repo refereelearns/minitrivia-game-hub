@@ -1,12 +1,7 @@
 /**
  * WORLD CONFIG — the one place to change a world's name, title, colors,
- * landscape motif and transition. Swap an image by replacing the asset
- * pointer imports below (wide = desktop, tall = phone crop).
+ * landscape motif and transition.
  */
-import olympusWide from "@/assets/worlds/olympus-wide.jpg.asset.json";
-import olympusTall from "@/assets/worlds/olympus-tall.jpg.asset.json";
-import hadesWide from "@/assets/worlds/hades-wide.jpg.asset.json";
-import hadesTall from "@/assets/worlds/hades-tall.jpg.asset.json";
 import type { TransitionConfig } from "./transitions";
 
 export type WorldId = "olympus" | "hades";
@@ -46,20 +41,19 @@ export const worlds: Record<WorldId, WorldConfig> = {
     title: "Climb today's summit",
     tagline: "Bright minds, thin air. Pick a challenge and start the ascent.",
     landscape: {
-      wide: olympusWide.url,
-      tall: olympusTall.url,
-      alt: "Snow-covered alpine peaks above a sea of clouds at sunrise",
-      objectPosition: "center 60%",
+      wide: "/pixel/olympus.jpg",
+      tall: "/pixel/olympus.jpg",
+      alt: "A snowy mountain with pine forests and a Greek temple on its slopes",
+      objectPosition: "68% 22%",
     },
     colors: {
-      ink: "oklch(0.22 0.04 255)",
+      ink: "oklch(0.97 0.02 85)",
       inkMuted: "oklch(0.32 0.04 255)",
-      accent: "oklch(0.27 0.06 255)",
-      accentInk: "oklch(0.98 0.01 90)",
+      accent: "oklch(0.85 0.15 84)",
+      accentInk: "oklch(0.22 0.04 255)",
       surface: "oklch(0.98 0.01 240 / 0.78)",
       surfaceInk: "oklch(0.22 0.04 255)",
-      scrim:
-        "linear-gradient(180deg, oklch(0.93 0.03 240 / 0.75) 0%, oklch(0.93 0.03 240 / 0.15) 45%, oklch(0.3 0.04 250 / 0.35) 100%)",
+      scrim: "linear-gradient(180deg, #10224c47, #10224c08 45%, #101b32b8)",
     },
     transition: { kind: "fade", durationMs: 700 },
   },
@@ -69,9 +63,9 @@ export const worlds: Record<WorldId, WorldConfig> = {
     title: "Descend into the deep",
     tagline: "Cold logic, slow embers. Every answer takes you further down.",
     landscape: {
-      wide: hadesWide.url,
-      tall: hadesTall.url,
-      alt: "A deep basalt canyon with a faint red glow far below",
+      wide: "/pixel/hades.jpg",
+      tall: "/pixel/hades.jpg",
+      alt: "A basalt cavern with Greek ruins above a glowing river of lava",
       objectPosition: "center 50%",
     },
     colors: {
@@ -81,8 +75,7 @@ export const worlds: Record<WorldId, WorldConfig> = {
       accentInk: "oklch(0.98 0.01 30)",
       surface: "oklch(0.2 0.01 30 / 0.72)",
       surfaceInk: "oklch(0.95 0.01 30)",
-      scrim:
-        "linear-gradient(180deg, oklch(0.12 0.01 30 / 0.8) 0%, oklch(0.12 0.01 30 / 0.2) 45%, oklch(0.1 0.02 25 / 0.6) 100%)",
+      scrim: "linear-gradient(180deg, #1d102947, #1d10290f 45%, #1d1029bf)",
     },
     transition: { kind: "fade", durationMs: 900 },
   },
