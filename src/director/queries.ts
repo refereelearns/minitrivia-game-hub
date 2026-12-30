@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getDirector } from "@/lib/director.functions";
+import { getDirector, getDirectorAdvisory } from "@/lib/director.functions";
 export const directorQuery = (page: number) =>
   queryOptions({
     queryKey: ["director", page],
@@ -9,3 +9,11 @@ export const directorQuery = (page: number) =>
     retry: false,
   });
 export type DirectorData = Awaited<ReturnType<typeof getDirector>>;
+export const directorAdvisoryQuery = (scope: string) =>
+  queryOptions({
+    queryKey: ["director", "advisory", scope],
+    queryFn: () => getDirectorAdvisory({ data: { scope } }),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });

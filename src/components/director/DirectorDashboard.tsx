@@ -19,7 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { RuleEditor } from "./RuleEditor";
-const sections = ["overview", "games", "rules", "insights", "settings"];
+import { DirectorIntelligence } from "./DirectorIntelligence";
+const sections = ["overview", "games", "rules", "insights", "settings", "intelligence"];
 const route = getRouteApi("/admin/game-director");
 export function DirectorDashboard() {
   const search = route.useSearch();
@@ -62,7 +63,7 @@ export function DirectorDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="mb-2 text-sm text-muted-foreground">minitrivia · Internal administration</p>
-          <h1 className="text-3xl font-semibold">AI Game Director V0.1</h1>
+          <h1 className="text-3xl font-semibold">AI Game Director V0.2</h1>
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="secondary">STANDBY</Badge>
@@ -80,8 +81,8 @@ export function DirectorDashboard() {
         </div>
       </header>
       <p className="text-sm text-muted-foreground">
-        Dormant foundation. No game rules, generation, schedules or publishing are active. Existing
-        public games remain independent.
+        Dormant foundation. No game rules, generation, schedules or publishing are active; the
+        advisory layer is switched off. Existing public games remain independent.
       </p>
       <Tabs
         value={section}
@@ -95,7 +96,9 @@ export function DirectorDashboard() {
         <TabsList className="h-auto flex-wrap justify-start">
           {sections.map((value) => (
             <TabsTrigger key={value} value={value}>
-              {value[0]!.toUpperCase() + value.slice(1)}
+              {value === "intelligence"
+                ? "Director Intelligence"
+                : value[0]!.toUpperCase() + value.slice(1)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -355,6 +358,15 @@ export function DirectorDashboard() {
               />
             </CardContent>
           </Card>
+        </TabsContent>
+        <TabsContent value="intelligence">
+          <DirectorIntelligence
+            games={data.games.map(({ id, name }) => ({ id, name }))}
+            scope={search.scope}
+            onScopeChange={(scope) =>
+              void navigate({ to: ".", search: (previous) => ({ ...previous, scope }) })
+            }
+          />
         </TabsContent>
       </Tabs>
       {total > 25 && (

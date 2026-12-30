@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { askSchema, decisionInputSchema, scopeSchema } from "@/director/advisory/schemas";
 const pageSchema = z.object({ page: z.number().int().min(1).max(100000) }).strict();
 const importSchema = z.object({ text: z.string().max(65536), confirmed: z.literal(true) }).strict();
 export const getDirectorAccess = createServerFn({ method: "GET" })
@@ -53,4 +54,31 @@ export const exportDirectorJson = createServerFn({ method: "POST" })
     await requireDirectorAdministrator(context.supabase, context.userId);
     const { exportDirector } = await import("@/director/server/repository.server");
     return exportDirector(context.supabase, context.userId, data.id);
+  });
+export const getDirectorAdvisory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ scope: scopeSchema }).strict())
+  .handler(async ({ context, data }) => {
+    const { requireDirectorAdministrator } = await import("@/director/server/authorization.server");
+    await requireDirectorAdministrator(context.supabase, context.userId);
+    const { loadAdvisory } = await import("@/director/server/advisory.server");
+    return loadAdvisory(context.supabase, data.scope);
+  });
+export const askDirectorAdvisor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(askSchema)
+  .handler(async ({ context, data }) => {
+    const { requireDirectorAdministrator } = await import("@/director/server/authorization.server");
+    await requireDirectorAdministrator(context.supabase, context.userId);
+    const { askAdvisor } = await import("@/director/server/advisory.server");
+    return askAdvisor(context.supabase, context.userId, data);
+  });
+export const recordDirectorDecision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(decisionInputSchema)
+  .handler(async ({ context, data }) => {
+    const { requireDirectorAdministrator } = await import("@/director/server/authorization.server");
+    await requireDirectorAdministrator(context.supabase, context.userId);
+    const { recordDecision } = await import("@/director/server/advisory.server");
+    return recordDecision(context.userId, data);
   });

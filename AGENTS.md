@@ -40,3 +40,5 @@ use the editor.
 - Derive Director registry metadata from the existing catalog and persist only management data keyed by game ID; this prevents a second authoritative game list.
 - Authorize every Director operation against verified identity and protected application roles before privileged access; route guards and workspace membership are not data authorization.
 - Allocate immutable rule versions and audit records atomically through trusted database functions; imported JSON is inert configuration, never executable mechanics.
+- Keep advisory AI in `src/director/advisory/` with its own policy, provider and usage ledger, and import the AI SDK only in its `gateway.server.ts`; this keeps advice separate from the locked production generation settings.
+- Reserve advisory cost atomically in the database before any gateway call and fail closed on unknown price or usage; app-side checks alone cannot bound spend.

@@ -14,6 +14,89 @@ export type Database = {
   }
   public: {
     Tables: {
+      game_director_advisory_policy: {
+        Row: {
+          advisory_enabled: boolean
+          id: number
+          max_concurrent_requests: number
+          max_requests_per_minute: number
+          monthly_budget_usd: number
+          proposed_monthly_cap_usd: number
+          schema_version: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          advisory_enabled?: boolean
+          id?: number
+          max_concurrent_requests?: number
+          max_requests_per_minute?: number
+          monthly_budget_usd?: number
+          proposed_monthly_cap_usd?: number
+          schema_version?: number
+          updated_at?: string
+        }
+        Update: {
+          advisory_enabled?: boolean
+          id?: number
+          max_concurrent_requests?: number
+          max_requests_per_minute?: number
+          monthly_budget_usd?: number
+          proposed_monthly_cap_usd?: number
+          schema_version?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      game_director_advisory_usage: {
+        Row: {
+          actual_usd: number | null
+          administrator_id: string
+          created_at: string
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          period: string
+          request_id: string
+          reserved_usd: number
+          scope: string
+          settled_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_usd?: number | null
+          administrator_id: string
+          created_at?: string
+          id?: string
+          input_tokens?: number | null
+          model: string
+          output_tokens?: number | null
+          period: string
+          request_id: string
+          reserved_usd: number
+          scope: string
+          settled_at?: string | null
+          status?: string
+        }
+        Update: {
+          actual_usd?: number | null
+          administrator_id?: string
+          created_at?: string
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          period?: string
+          request_id?: string
+          reserved_usd?: number
+          scope?: string
+          settled_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       game_director_audit_log: {
         Row: {
           administrator_id: string
@@ -42,6 +125,46 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           operation?: string
+        }
+        Relationships: []
+      }
+      game_director_decisions: {
+        Row: {
+          created_at: string
+          decision_key: string
+          id: string
+          provenance: string
+          recorded_by: string
+          scope: string
+          statement: string
+          status: string
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decision_key: string
+          id?: string
+          provenance: string
+          recorded_by: string
+          scope: string
+          statement: string
+          status: string
+          title: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          decision_key?: string
+          id?: string
+          provenance?: string
+          recorded_by?: string
+          scope?: string
+          statement?: string
+          status?: string
+          title?: string
+          version?: number
         }
         Relationships: []
       }
@@ -183,9 +306,77 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      game_director_current_decisions: {
+        Row: {
+          created_at: string | null
+          decision_key: string | null
+          id: string | null
+          provenance: string | null
+          scope: string | null
+          statement: string | null
+          status: string | null
+          title: string | null
+          version: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      director_advisory_reserve: {
+        Args: {
+          _actor: string
+          _model: string
+          _request_id: string
+          _reserve_usd: number
+          _scope: string
+        }
+        Returns: Json
+      }
+      director_advisory_settle: {
+        Args: {
+          _actor: string
+          _actual_usd: number
+          _input_tokens: number
+          _output_tokens: number
+          _request_id: string
+          _status: string
+        }
+        Returns: undefined
+      }
+      director_advisory_usage_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      director_record_decision: {
+        Args: {
+          _actor: string
+          _decision_key?: string
+          _provenance: string
+          _scope: string
+          _statement: string
+          _status: string
+          _title: string
+        }
+        Returns: {
+          created_at: string
+          decision_key: string
+          id: string
+          provenance: string
+          recorded_by: string
+          scope: string
+          statement: string
+          status: string
+          title: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "game_director_decisions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       director_record_export: {
         Args: { _actor: string; _entity_id?: string }
         Returns: undefined
