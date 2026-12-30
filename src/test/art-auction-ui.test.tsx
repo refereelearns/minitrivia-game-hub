@@ -28,24 +28,24 @@ it("plays artist, date and price stages for today's two artworks and shows sourc
     const artistQuestion = artwork.questions[0];
     if (artistQuestion.type !== "choice") throw new Error("Expected an artist choice question.");
     return [
-    {
-      type: "choice" as const,
-      choice: artistQuestion.choices[artistQuestion.answer]!,
-    },
-    {
-      type: "estimate" as const,
-      label: "Your year estimate",
-      value: String(artwork.questions[1].answer),
-      points: artwork.questions[1].points,
-    },
-    {
-      type: "estimate" as const,
-      label: "Your price estimate",
-      value: String(artwork.questions[2].answer),
-      scale: "usd" as const,
-      points: artwork.questions[2].points,
-    },
-  ];
+      {
+        type: "choice" as const,
+        choice: artistQuestion.choices[artistQuestion.answer]!,
+      },
+      {
+        type: "estimate" as const,
+        label: "Your year estimate",
+        value: String(artwork.questions[1].answer),
+        points: artwork.questions[1].points,
+      },
+      {
+        type: "estimate" as const,
+        label: "Your price estimate",
+        value: String(artwork.questions[2].answer),
+        scale: "usd" as const,
+        points: artwork.questions[2].points,
+      },
+    ];
   });
 
   for (const [index, answer] of answers.entries()) {

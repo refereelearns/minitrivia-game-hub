@@ -34,3 +34,9 @@ use the editor.
 - Each world's name, colors, landscape and transition live in `src/worlds/config.ts`; the world-change animation is isolated in `src/worlds/transitions.tsx` so it can be swapped without touching routes or games.
 - Landscape, foreground and UI are separate layers; text and controls are never baked into images.
 - Route context must stay serializable: look up catalog entries (which hold components) by id in the component, not in `beforeLoad`.
+
+## Director isolation
+- Keep Director contracts and readiness in `src/director/`, server-only helpers in `*.server.ts`, and RPC declarations in `src/lib/director.functions.ts`; this isolates management from public gameplay and client bundles.
+- Derive Director registry metadata from the existing catalog and persist only management data keyed by game ID; this prevents a second authoritative game list.
+- Authorize every Director operation against verified identity and protected application roles before privileged access; route guards and workspace membership are not data authorization.
+- Allocate immutable rule versions and audit records atomically through trusted database functions; imported JSON is inert configuration, never executable mechanics.

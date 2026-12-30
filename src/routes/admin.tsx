@@ -12,7 +12,12 @@ export const Route = createFileRoute("/admin")({
     if (!user.data.user || user.error) throw redirect({ to: "/admin/login", replace: true });
     await getDirectorAccess();
   },
-  head: () => ({ meta: [{ title: "Internal administration — minitrivia" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Internal administration — minitrivia" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AdminLayout,
   errorComponent: DirectorAccessDenied,
 });
@@ -27,5 +32,11 @@ function AdminLayout() {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
-  return <div className="min-h-screen bg-background px-4 py-10 text-foreground"><div className="mx-auto max-w-6xl"><Outlet /></div></div>;
+  return (
+    <div className="min-h-screen bg-background px-4 py-10 text-foreground">
+      <div className="mx-auto max-w-6xl">
+        <Outlet />
+      </div>
+    </div>
+  );
 }

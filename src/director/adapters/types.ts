@@ -1,6 +1,9 @@
 import type { DirectorGameCapabilities } from "../types";
 import type { JsonObject } from "../schemas";
-export interface ValidationFeedback { valid: boolean; errors: string[] }
+export interface ValidationFeedback {
+  valid: boolean;
+  errors: string[];
+}
 export interface DirectorGameAdapter {
   readonly gameId: string;
   readonly capabilities: DirectorGameCapabilities;

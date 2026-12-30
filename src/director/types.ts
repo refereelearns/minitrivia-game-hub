@@ -10,7 +10,11 @@ export interface DirectorGameCapabilities {
   analytics: CapabilityStatus;
 }
 export interface GameMetadata {
-  id: string; name: string; description: string; category: string; world: string;
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  world: string;
 }
 export interface DirectorGame extends GameMetadata {
   playable: boolean;

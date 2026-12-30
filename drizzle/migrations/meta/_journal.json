@@ -22,6 +22,13 @@
       "when": 1798668153031,
       "tag": "0002_director_immutable_versions_export",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798668373206,
+      "tag": "0003_director_explicit_privilege_boundary",
+      "breakpoints": true
     }
   ]
 }

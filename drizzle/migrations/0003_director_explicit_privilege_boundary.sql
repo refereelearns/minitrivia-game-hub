@@ -1,0 +1,3 @@
+REVOKE ALL ON public.user_roles, public.game_director_settings, public.game_director_rule_versions, public.game_director_audit_log, public.game_director_runs FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.user_roles, public.game_director_settings, public.game_director_rule_versions, public.game_director_audit_log, public.game_director_runs TO authenticated;
+GRANT ALL ON public.user_roles, public.game_director_settings, public.game_director_rule_versions, public.game_director_audit_log, public.game_director_runs TO service_role;

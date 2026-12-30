@@ -147,3 +147,9 @@ Die kleinste sinnvolle Prüfung richtet sich nach dem geänderten Bereich:
 - Lovable-Änderungen werden mit dem verbundenen GitHub-Repository synchronisiert.
 - Bereits gepushte Git-Historie nicht durch Force-Push, Rebase, Amend oder Squash umschreiben.
 - Secrets bleiben in Lovable-Secrets oder der vorgesehenen Projektkonfiguration und gehören nicht in Browser-Code.
+
+## Internal AI Game Director V0.1
+
+The isolated, dormant control center is at `/admin/game-director`, with internal sign-in at `/admin/login`. Public navigation and games do not depend on it. Only explicitly owner-provisioned administrators have access; there is no public administrative registration. Rules remain non-executable drafts, and AI generation, scheduling and publishing are disabled.
+
+See [AI Game Director documentation](docs/AI_GAME_DIRECTOR.md) for the actual architecture, JSON workflow, Cloud tables, security boundaries, first-administrator setup, verification and future GitHub extension points.
