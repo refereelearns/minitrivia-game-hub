@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798667958091,
+      "tag": "0000_game_director_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798668034040,
+      "tag": "0001_director_operational_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798668153031,
+      "tag": "0002_director_immutable_versions_export",
+      "breakpoints": true
+    }
+  ]
+}

@@ -3,7 +3,7 @@
  * Add a game: append an entry. Its `view` is the game's own module
  * (see src/games/modules/). Change `world` to move it between worlds.
  */
-import type { ComponentType } from "react";
+import { createElement, type ComponentType } from "react";
 import type { WorldId } from "@/worlds/config";
 import { PlaceholderGame } from "./modules/PlaceholderGame";
 
@@ -73,7 +73,7 @@ export const catalog: GameEntry[] = [
     category: "Art",
     artwork: "/pixel/gallery.png",
     world: "hades",
-    view: ArtAuction,
+    view: () => createElement(ArtAuction),
   },
 ];
 

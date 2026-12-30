@@ -175,8 +175,8 @@ export function ArtAuction({ date = new Date() }: { date?: Date } = {}) {
             hidden={imageUnavailable}
             onError={(event) => {
               const image = event.currentTarget;
-              if (!image.dataset.fallbackAttempted) {
-                image.dataset.fallbackAttempted = "true";
+              if (!image.dataset["fallbackAttempted"]) {
+                image.dataset["fallbackAttempted"] = "true";
                 image.alt = "";
                 image.src = artwork.imageSource.replace("/wiki/File:", "/wiki/Special:FilePath/");
               } else {

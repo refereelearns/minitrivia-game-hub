@@ -11,8 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WorldRouteImport } from './routes/$world'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as WorldIndexRouteImport } from './routes/$world.index'
 import { Route as WorldGameIdRouteImport } from './routes/$world.$gameId'
+import { Route as AdminGameDirectorRouteImport } from './routes/admin.game-director'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const WorldRoute = WorldRouteImport.update({
   id: '/$world',
   path: '/$world',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorldIndexRoute = WorldIndexRouteImport.update({
@@ -34,36 +42,77 @@ const WorldGameIdRoute = WorldGameIdRouteImport.update({
   path: '/$gameId',
   getParentRoute: () => WorldRoute,
 } as any)
+const AdminGameDirectorRoute = AdminGameDirectorRouteImport.update({
+  id: '/game-director',
+  path: '/game-director',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$world': typeof WorldRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/$world/$gameId': typeof WorldGameIdRoute
+  '/admin/game-director': typeof AdminGameDirectorRoute
+  '/admin/login': typeof AdminLoginRoute
   '/$world/': typeof WorldIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/$world/$gameId': typeof WorldGameIdRoute
+  '/admin/game-director': typeof AdminGameDirectorRoute
+  '/admin/login': typeof AdminLoginRoute
   '/$world': typeof WorldIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$world': typeof WorldRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/$world/$gameId': typeof WorldGameIdRoute
+  '/admin/game-director': typeof AdminGameDirectorRoute
+  '/admin/login': typeof AdminLoginRoute
   '/$world/': typeof WorldIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$world' | '/$world/$gameId' | '/$world/'
+  fullPaths:
+    | '/'
+    | '/$world'
+    | '/admin'
+    | '/$world/$gameId'
+    | '/admin/game-director'
+    | '/admin/login'
+    | '/$world/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$world/$gameId' | '/$world'
-  id: '__root__' | '/' | '/$world' | '/$world/$gameId' | '/$world/'
+  to:
+    | '/'
+    | '/admin'
+    | '/$world/$gameId'
+    | '/admin/game-director'
+    | '/admin/login'
+    | '/$world'
+  id:
+    | '__root__'
+    | '/'
+    | '/$world'
+    | '/admin'
+    | '/$world/$gameId'
+    | '/admin/game-director'
+    | '/admin/login'
+    | '/$world/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   WorldRoute: typeof WorldRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$world/': {
       id: '/$world/'
       path: '/'
@@ -95,6 +151,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$world/$gameId'
       preLoaderRoute: typeof WorldGameIdRouteImport
       parentRoute: typeof WorldRoute
+    }
+    '/admin/game-director': {
+      id: '/admin/game-director'
+      path: '/game-director'
+      fullPath: '/admin/game-director'
+      preLoaderRoute: typeof AdminGameDirectorRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
     }
   }
 }
@@ -111,9 +181,22 @@ const WorldRouteChildren: WorldRouteChildren = {
 
 const WorldRouteWithChildren = WorldRoute._addFileChildren(WorldRouteChildren)
 
+interface AdminRouteChildren {
+  AdminGameDirectorRoute: typeof AdminGameDirectorRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminGameDirectorRoute: AdminGameDirectorRoute,
+  AdminLoginRoute: AdminLoginRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   WorldRoute: WorldRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

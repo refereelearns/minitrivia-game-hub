@@ -8,6 +8,7 @@ afterEach(cleanup);
 it("plays artist, date and price stages for today's two artworks and shows sources", () => {
   const date = new Date("2026-12-01T12:00:00Z");
   const dailyArtworks = getDailyArtworks(date);
+  if (!dailyArtworks) throw new Error("Expected the scheduled daily artworks.");
   render(<ArtAuction date={date} />);
   fireEvent.click(screen.getByRole("button", { name: /Enter the auction/ }));
   if (dailyArtworks[0].signatureBlur) {
@@ -23,10 +24,13 @@ it("plays artist, date and price stages for today's two artworks and shows sourc
   }
   expect(screen.queryByRole("link", { name: "Image source and rights" })).not.toBeInTheDocument();
 
-  const answers = dailyArtworks.flatMap((artwork) => [
+  const answers = dailyArtworks.flatMap((artwork) => {
+    const artistQuestion = artwork.questions[0];
+    if (artistQuestion.type !== "choice") throw new Error("Expected an artist choice question.");
+    return [
     {
       type: "choice" as const,
-      choice: artwork.questions[0].choices[artwork.questions[0].answer]!,
+      choice: artistQuestion.choices[artistQuestion.answer]!,
     },
     {
       type: "estimate" as const,
@@ -41,7 +45,8 @@ it("plays artist, date and price stages for today's two artworks and shows sourc
       scale: "usd" as const,
       points: artwork.questions[2].points,
     },
-  ]);
+  ];
+  });
 
   for (const [index, answer] of answers.entries()) {
     if (answer.type === "choice") {

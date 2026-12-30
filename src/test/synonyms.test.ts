@@ -149,8 +149,8 @@ describe("Synonyms", () => {
     };
 
     challenges.forEach((challenge) => {
-      expect(excludedExpandedTerms[challenge.word].length).toBeGreaterThan(0);
-      knownDistractors[challenge.word].forEach((term) => {
+      expect(excludedExpandedTerms[challenge.word]!.length).toBeGreaterThan(0);
+      knownDistractors[challenge.word]!.forEach((term) => {
         expect(scoreAnswer(challenge, term), `${challenge.word}: ${term}`).toBeNull();
       });
     });
@@ -200,11 +200,11 @@ describe("Synonyms", () => {
       const accepted = new Set(
         challenge.answers.flatMap((tier) => tier.terms.map(normalizeAnswer)),
       );
-      wordClassRejectedTerms[challenge.word].forEach((term) => {
+      wordClassRejectedTerms[challenge.word]!.forEach((term) => {
         expect(accepted.has(normalizeAnswer(term)), `${challenge.word}: ${term}`).toBe(false);
       });
 
-      nonAdjectiveTerms[challenge.word].forEach((term) => {
+      nonAdjectiveTerms[challenge.word]!.forEach((term) => {
         expect(scoreAnswer(challenge, term), `${challenge.word}: ${term}`).toBeNull();
       });
     });
