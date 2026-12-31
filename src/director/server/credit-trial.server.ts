@@ -29,7 +29,8 @@ export function creditLedger(actor:string):CreditLedger{
     async settle({requestId,inputTokens,outputTokens}){
       const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
       const result=await trialClient(supabaseAdmin).rpc("director_advisory_credit_settle",{
-        _actor:actor,_request_id:requestId,_input_tokens:inputTokens,_output_tokens:outputTokens});
+      // Generated RPC types cannot express nullable arguments; null is intentional and settles as UNKNOWN.
+        _actor:actor,_request_id:requestId,_input_tokens:inputTokens as number,_output_tokens:outputTokens as number});
       if(result.error)throw new Error("Credit settlement failed; reservation remains charged.");
     }
   };

@@ -43,6 +43,13 @@
       "when": 1798673193451,
       "tag": "0005_director_decision_optional_key",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798711689485,
+      "tag": "0006_director_credit_trial",
+      "breakpoints": true
     }
   ]
 }

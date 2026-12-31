@@ -128,6 +128,74 @@ export type Database = {
         }
         Relationships: []
       }
+      game_director_credit_trial_policy: {
+        Row: {
+          cap_micros: number
+          enabled: boolean
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          cap_micros: number
+          enabled?: boolean
+          id: number
+        }
+        Update: {
+          cap_micros?: number
+          enabled?: boolean
+          id?: number
+        }
+        Relationships: []
+      }
+      game_director_credit_trial_usage: {
+        Row: {
+          actual_micros: number | null
+          administrator_id: string
+          created_at: string
+          input_bound: number
+          input_tokens: number | null
+          model: string
+          output_bound: number
+          output_tokens: number | null
+          request_id: string
+          reserved_micros: number
+          scope: string
+          settled_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_micros?: number | null
+          administrator_id: string
+          created_at?: string
+          input_bound: number
+          input_tokens?: number | null
+          model?: string
+          output_bound: number
+          output_tokens?: number | null
+          request_id: string
+          reserved_micros: number
+          scope: string
+          settled_at?: string | null
+          status?: string
+        }
+        Update: {
+          actual_micros?: number | null
+          administrator_id?: string
+          created_at?: string
+          input_bound?: number
+          input_tokens?: number | null
+          model?: string
+          output_bound?: number
+          output_tokens?: number | null
+          request_id?: string
+          reserved_micros?: number
+          scope?: string
+          settled_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       game_director_decisions: {
         Row: {
           created_at: string
@@ -323,6 +391,29 @@ export type Database = {
       }
     }
     Functions: {
+      director_advisory_credit_reserve: {
+        Args: {
+          _actor: string
+          _input_bound: number
+          _output_bound: number
+          _request_id: string
+          _scope: string
+        }
+        Returns: Json
+      }
+      director_advisory_credit_settle: {
+        Args: {
+          _actor: string
+          _input_tokens: number
+          _output_tokens: number
+          _request_id: string
+        }
+        Returns: undefined
+      }
+      director_advisory_credit_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       director_advisory_reserve: {
         Args: {
           _actor: string
