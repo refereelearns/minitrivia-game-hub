@@ -1,0 +1,27 @@
+name: Director checks
+on:
+  pull_request:
+    paths:
+      - "src/director/**"
+      - "src/components/director/**"
+      - "src/lib/director.functions.ts"
+      - "src/test/**"
+      - ".github/workflows/director-checks.yml"
+  push:
+    branches:
+      - feature/director-production-engine
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test --maxWorkers=2
+      - run: bunx tsc --noEmit
+      - run: bun run build

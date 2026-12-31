@@ -82,3 +82,19 @@ export const recordDirectorDecision = createServerFn({ method: "POST" })
     const { recordDecision } = await import("@/director/server/advisory.server");
     return recordDecision(context.userId, data);
   });
+
+/** Manual, read-only, administrator-scoped weekly preview. No database or AI writes. */
+export const getDirectorProductionPreview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict())
+  .handler(async ({ context, data }) => {
+    const { requireDirectorAdministrator } = await import("@/director/server/authorization.server");
+    await requireDirectorAdministrator(context.supabase, context.userId);
+    const { previewWeeklyProduction } = await import("@/director/production/preview.server");
+    const { nextMonday, dayNumber } = await import("@/director/production/calendar");
+    const next = nextMonday(new Date());
+    const week = data.week ?? next;
+    if (dayNumber(week) < dayNumber(next) || dayNumber(week) > dayNumber(next) + 56)
+      throw new Error("Preview week must be within the next eight weeks.");
+    return previewWeeklyProduction(week);
+  });

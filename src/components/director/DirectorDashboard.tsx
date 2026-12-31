@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/table";
 import { RuleEditor } from "./RuleEditor";
 import { DirectorIntelligence } from "./DirectorIntelligence";
-const sections = ["overview", "games", "rules", "insights", "settings", "intelligence"];
+import { DirectorProduction } from "./DirectorProduction";
+const sections = ["overview", "games", "rules", "insights", "settings", "intelligence", "production"];
 const route = getRouteApi("/admin/game-director");
 export function DirectorDashboard() {
   const search = route.useSearch();
@@ -63,7 +64,7 @@ export function DirectorDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="mb-2 text-sm text-muted-foreground">minitrivia · Internal administration</p>
-          <h1 className="text-3xl font-semibold">AI Game Director V0.2</h1>
+          <h1 className="text-3xl font-semibold">AI Game Director V0.3 Preview</h1>
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="secondary">STANDBY</Badge>
@@ -81,8 +82,7 @@ export function DirectorDashboard() {
         </div>
       </header>
       <p className="text-sm text-muted-foreground">
-        Dormant foundation. No game rules, generation, schedules or publishing are active; the
-        advisory layer is switched off. Existing public games remain independent.
+        Production planning preview is available. AI, public content generation, scheduling and publishing remain disabled. Existing public games remain independent.
       </p>
       <Tabs
         value={section}
@@ -102,6 +102,7 @@ export function DirectorDashboard() {
             </TabsTrigger>
           ))}
         </TabsList>
+        <TabsContent value="production"><DirectorProduction /></TabsContent>
         <TabsContent value="overview" className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-3">
             {[
