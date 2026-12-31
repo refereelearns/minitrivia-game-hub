@@ -247,3 +247,10 @@
     display: none;
   }
 }
+
+/* V2 uses the existing world palette and form/result components. */
+.syn-v2-progress { display:grid; grid-template-columns:repeat(3,1fr); gap:.35rem; }
+.syn-v2-progress span { height:.35rem; border-radius:1rem; background:var(--world-ink-muted); opacity:.25; }
+.syn-v2-progress .current { background:var(--world-accent); opacity:1; }
+.syn-v2-clock { display:grid; gap:.3rem; }
+.syn-v2-clock progress { width:100%; height:.6rem; accent-color:var(--world-accent); }
