@@ -4,6 +4,7 @@ export interface AdvisoryProviderRequest {
   instructions: string;
   input: string;
   maxOutputTokens: number;
+  signal?: AbortSignal;
 }
 export interface AdvisoryUsage {
   inputTokens: number;
