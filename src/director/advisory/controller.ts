@@ -45,6 +45,7 @@ export type AdvisoryOutcome =
       response: AdvisoryResponse;
       usage: AdvisoryUsage | null;
       costUsd: number | null;
+      costCredits?: number;
     };
 // One attempt, never retried. Order matters: gates, then atomic reservation, then the network.
 export async function runAdvisory(

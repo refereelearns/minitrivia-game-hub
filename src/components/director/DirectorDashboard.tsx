@@ -82,7 +82,7 @@ export function DirectorDashboard() {
         </div>
       </header>
       <p className="text-sm text-muted-foreground">
-        Production planning preview is available. AI, public content generation, scheduling and publishing remain disabled. Existing public games remain independent.
+        Production planning preview is available. Advisory test availability is shown in Director Intelligence. Public content generation, scheduling and publishing remain disabled.
       </p>
       <Tabs
         value={section}
