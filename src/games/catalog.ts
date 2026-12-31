@@ -31,7 +31,7 @@ export const catalog: GameEntry[] = [
   {
     id: "synonyms",
     name: "Synonyms",
-    description: "Find a rare synonym or related word in today's daily challenge.",
+    description: "Find expressive English synonyms in today's daily challenge.",
     category: "Language",
     artwork: "/pixel/dictionary.png",
     world: "olympus",

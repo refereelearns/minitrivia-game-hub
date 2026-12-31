@@ -1,0 +1,16 @@
+name: Synonyms source discovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install wordfreq==3.1.1 mwparserfromhell==0.6.6
+      - run: python scripts/synonyms-thesaurus-discovery.py

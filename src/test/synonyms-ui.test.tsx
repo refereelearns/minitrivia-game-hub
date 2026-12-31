@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Synonyms } from "@/games/synonyms/Synonyms";
+import { SynonymsV1 as Synonyms } from "@/games/synonyms/SynonymsV1";
 
 afterEach(() => {
   cleanup();
