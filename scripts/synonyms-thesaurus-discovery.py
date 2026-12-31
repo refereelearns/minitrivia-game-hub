@@ -45,6 +45,10 @@ def extract(text):
        w=clean(link.title)
        if w:yield pos,sense,w
 out=[]
+probe=request(["angry","bad","large","walk","money"])
+print("WIKI_DEBUG_KEYS",str(probe.keys()),"ERROR",str(probe.get("error"))[:500])
+for page in probe.get("query",{}).get("pages",[]):
+ print("PAGE",page.get("title"),"REV",str(page.get("revisions",[]))[:3500])
 for k in range(0,len(words),30):
  batch=words[k:k+30]
  try:data=request(batch)
