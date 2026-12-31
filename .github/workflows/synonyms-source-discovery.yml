@@ -2,7 +2,7 @@ name: Synonyms source discovery
 on:
   push:
     branches: [feature/director-synonyms-v2]
-    paths: ["scripts/synonyms-source-discovery.py", ".github/workflows/synonyms-source-discovery.yml"]
+    paths: ["scripts/synonyms-source-discovery.py", "scripts/synonyms-thesaurus-discovery.py", ".github/workflows/synonyms-source-discovery.yml"]
 permissions:
   contents: read
 jobs:
@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install wordfreq==3.1.1
-      - run: python scripts/synonyms-source-discovery.py
+      - run: python -m pip install wordfreq==3.1.1 mwparserfromhell==0.6.6
+      - run: python scripts/synonyms-thesaurus-discovery.py
