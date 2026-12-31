@@ -1,0 +1,41 @@
+import {cleanup,fireEvent,render,screen,act} from "@testing-library/react";
+import {afterEach,beforeEach,describe,it,expect,vi} from "vitest";
+import {SynonymsV2} from "@/games/synonyms/SynonymsV2";
+import {synonymSourceBank} from "@/director/publishing/synonyms-source-bank";
+import {sourceItem} from "@/director/publishing/synonyms-adapter";
+import {synonymsDaySchema} from "@/games/synonyms/v2-contract";
+import {today} from "@/games/synonyms/daily";
+import {v2Key,readV2Run} from "@/games/synonyms/v2-run";
+const day=synonymsDaySchema.parse(synonymSourceBank.slice(0,3).map(r=>sourceItem(r).payload));
+beforeEach(()=>{localStorage.clear();vi.useFakeTimers();vi.setSystemTime(new Date("2027-01-04T12:00:00Z"));});
+afterEach(()=>{cleanup();vi.useRealTimers();localStorage.clear();});
+describe("Synonyms V2 rounds",()=>{
+ it("uses three timed rounds and gives no retries after invalid answers, without storing practice",()=>{
+  render(<SynonymsV2 day="2027-01-04" challenges={day} practice/>);
+  fireEvent.click(screen.getByRole("button",{name:/Play today/}));
+  expect(screen.getByText("30.0 s")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Your synonym"),{target:{value:"zzzz"}});
+  fireEvent.click(screen.getByRole("button",{name:"Lock in answer"}));
+  expect(screen.getByText("Not in the approved answer list")).toBeTruthy();
+  expect(screen.queryByRole("button",{name:"Lock in answer"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:/Next word/}));
+  act(()=>{vi.advanceTimersByTime(30000);});
+  expect(screen.getByText("Time’s up")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:/Next word/}));
+  fireEvent.change(screen.getByLabelText("Your synonym"),{target:{value:day[2].answers[0]!.term}});
+  fireEvent.click(screen.getByRole("button",{name:"Lock in answer"}));
+  expect(screen.getByText("Challenge complete")).toBeTruthy();
+  expect(localStorage.length).toBe(0);
+ });
+ it("retains the original timer and score after unmounting and reopening",()=>{
+  const date=today();const first=render(<SynonymsV2 day={date} challenges={day}/>);
+  fireEvent.click(screen.getByRole("button",{name:/Play today/}));
+  expect(readV2Run(date)?.startedAt).toBe(Date.now());
+  act(()=>{vi.advanceTimersByTime(12000);});first.unmount();
+  act(()=>{vi.advanceTimersByTime(19000);});
+  render(<SynonymsV2 day={date} challenges={day}/>);
+  expect(screen.getByText("Time’s up")).toBeTruthy();
+  expect(readV2Run(date)?.answers[0]?.timedOut).toBe(true);
+  expect(localStorage.getItem(v2Key(date))).not.toBeNull();
+ });
+});
