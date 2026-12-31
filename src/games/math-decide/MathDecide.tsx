@@ -4,13 +4,13 @@ import {
   answer,
   done,
   limit,
-  questionsFor,
   questionsPerRun,
   speedBonus,
   today,
   winner,
   type Run,
 } from "./daily";
+import { loadMathDaily } from "./content";
 import "./game.css";
 
 const key = (day: string) => "minitrivia:math-decide:v1:" + day;
@@ -66,6 +66,8 @@ export function MathDecide() {
   const [run, setRun] = useState<Run | null>(null);
   const [resultsFor, setResultsFor] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [contentError,setContentError]=useState(false);
+  const [starting,setStarting]=useState(false);
   const [now, setNow] = useState(Date.now);
   const pending = useRef(false);
 
@@ -108,13 +110,19 @@ export function MathDecide() {
           return sync();
         let next: Run;
         if (action === "start" && !saved) {
-          next = {
-            day,
-            questions: questionsFor(day),
-            answers: [],
-            roundMs: limit,
-            deadline: at + limit,
-          };
+          // Resolve today's approved content before starting the timer.
+          setStarting(true);
+          setContentError(false);
+          return (async()=>{
+            let questions;
+            try{questions=await loadMathDaily(day);}catch{setContentError(true);return;}
+            // The date or another tab may have changed while the network request was running.
+            if(today()!==day||read(day))return sync();
+            const fresh:Run={day,questions,answers:[],roundMs:limit,deadline:Date.now()+limit};
+            localStorage.setItem(key(day),JSON.stringify(fresh));
+            setRun(fresh);
+            setNow(Date.now());
+          })();
         } else if (saved && !done(saved) && action === "next" && saved.deadline === null) {
           next = { ...saved, deadline: at + limit };
         } else if (
@@ -130,11 +138,12 @@ export function MathDecide() {
       };
       try {
         if (navigator.locks) await navigator.locks.request(key(day), update);
-        else update();
+        else {const work=update();if(work)await work;}
       } catch {
         setError(true);
       } finally {
         pending.current = false;
+        if(action==="start")setStarting(false);
       }
     },
     [day, run, sync],
@@ -206,9 +215,10 @@ export function MathDecide() {
           Earn {accuracyPoints} points per correct answer and up to {speedBonus} more for speed.
           Wrong answers and timeouts earn no points.
         </p>
-        <button className="md-action" onClick={() => void move("start")}>
-          Play today’s challenge →
+        <button className="md-action" disabled={starting} onClick={() => void move("start")}>
+          {starting?"Loading today’s challenge…":"Play today’s challenge →"}
         </button>
+        {contentError&&<p role="alert">Today’s challenge is temporarily unavailable. Please try again.</p>}
         <small>One run per browser. New questions at midnight in Berlin.</small>
         <ScoringGuide />
       </section>

@@ -113,3 +113,41 @@ export const getMathV1DraftPreview = createServerFn({ method:"POST" })
    const {previewMathV1}=await import("@/director/production/math-v1-preview.server");
    return previewMathV1(context.supabase,week);
  });
+
+/** Universal manual publishing workflow. Every operation requires a fresh administrator. */
+export const listDirectorPublishing=createServerFn({method:"GET"})
+ .middleware([requireSupabaseAuth])
+ .inputValidator(z.object({gameId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/)}).strict())
+ .handler(async ({context,data})=>{
+   const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
+   await requireDirectorAdministrator(context.supabase,context.userId);
+   const {listPublishing}=await import("@/director/publishing/service.server");
+   return listPublishing(context.supabase,data.gameId);
+ });
+export const loadDirectorPublishingDraft=createServerFn({method:"GET"})
+ .middleware([requireSupabaseAuth])
+ .inputValidator(z.object({id:z.string().uuid()}).strict())
+ .handler(async ({context,data})=>{
+   const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
+   await requireDirectorAdministrator(context.supabase,context.userId);
+   const {getPublishingDraft}=await import("@/director/publishing/service.server");
+   return getPublishingDraft(context.supabase,data.id);
+ });
+export const generateDirectorPublishingDraft=createServerFn({method:"POST"})
+ .middleware([requireSupabaseAuth])
+ .inputValidator(z.object({gameId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),week:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict())
+ .handler(async ({context,data})=>{
+   const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
+   await requireDirectorAdministrator(context.supabase,context.userId);
+   const {generatePublishingDraft}=await import("@/director/publishing/service.server");
+   return generatePublishingDraft(context.supabase,context.userId,data.gameId,data.week);
+ });
+export const approveDirectorPublishingDraft=createServerFn({method:"POST"})
+ .middleware([requireSupabaseAuth])
+ .inputValidator(z.object({id:z.string().uuid(),digest:z.string().regex(/^[0-9a-f]{64}$/),confirmed:z.literal(true)}).strict())
+ .handler(async ({context,data})=>{
+   const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
+   await requireDirectorAdministrator(context.supabase,context.userId);
+   const {approvePublishingDraft}=await import("@/director/publishing/service.server");
+   return approvePublishingDraft(context.supabase,context.userId,data);
+ });
