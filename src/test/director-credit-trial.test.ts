@@ -1,11 +1,12 @@
 import {describe,it,expect,vi} from "vitest";
 import {creditBounds,creditEstimateMicros,creditTrial,runCreditTrial,trialAvailable,type CreditStatus,type CreditLedger} from "../director/advisory/credit-trial";
 import type {AdvisoryContext} from "../director/advisory/context";
+import type {AdvisoryProvider} from "../director/advisory/provider";
 const context:AdvisoryContext={scope:"global",items:[],notices:[],totalChars:0};
 const status:CreditStatus={enabled:true,capMicros:1000000,chargedMicros:0,requestCount:0,openCount:0,unknownCount:0};
 const response={summary:"A suggestion",findings:[],recommendations:[],assumptions:[],risks:[],openQuestions:[],nextAction:"Review"};
 function harness(patch:Partial<CreditStatus>={}){
- const complete=vi.fn(async()=>({text:JSON.stringify(response),usage:{inputTokens:100,outputTokens:50}}));
+ const complete=vi.fn<AdvisoryProvider["complete"]>(async()=>({text:JSON.stringify(response),usage:{inputTokens:100,outputTokens:50}}));
  const reserve=vi.fn<CreditLedger["reserve"]>(async b=>({granted:true,reservedMicros:creditEstimateMicros(b.inputBound,b.outputBound)!}));
  const settle=vi.fn<CreditLedger["settle"]>(async()=>{});
  const deps={status:{...status,...patch},credentialConfigured:true,constitution:"Read only",responseSchema:"{}",provider:async()=>({id:"mock",complete}),ledger:{reserve,settle}};
@@ -34,9 +35,16 @@ describe("Non-renewing credit test allowance",()=>{
    const low=harness({chargedMicros:999999});expect((await low.run()).status).toBe("DENIED");expect(low.complete).not.toHaveBeenCalled();
    const h=harness();h.reserve.mockResolvedValueOnce({granted:true,reservedMicros:1});expect((await h.run()).status).toBe("BLOCKED");expect(h.complete).not.toHaveBeenCalled();
  });
+ it("records reported excess usage rather than discarding it",async()=>{
+   const h=harness();
+   h.complete.mockResolvedValueOnce({text:JSON.stringify(response),usage:{inputTokens:50001,outputTokens:50}});
+   expect(await h.run()).toMatchObject({status:"PROVIDER_ERROR",reason:"USAGE_UNKNOWN_OR_EXCEEDS_BOUNDS"});
+   expect(h.settle).toHaveBeenCalledWith({requestId:"request",inputTokens:50001,outputTokens:50});
+ });
  it("charges unknown outcome and rejects late results, no retry",async()=>{
    const h=harness();h.complete.mockImplementationOnce(()=>new Promise(()=>{}));const outcome=await runCreditTrial({...h.deps,timeoutMs:1},context,"Q","request");
-   expect(outcome).toMatchObject({status:"PROVIDER_ERROR",reason:"OUTCOME_UNKNOWN"});
+   expect(outcome).toMatchObject({status:"PROVIDER_ERROR",reason:"TIMEOUT_OUTCOME_UNKNOWN"});
+   expect(h.complete.mock.calls[0]?.[0].signal?.aborted).toBe(true);
    expect(h.settle).toHaveBeenCalledWith({requestId:"request",inputTokens:null,outputTokens:null});expect(h.complete).toHaveBeenCalledTimes(1);
  });
 });

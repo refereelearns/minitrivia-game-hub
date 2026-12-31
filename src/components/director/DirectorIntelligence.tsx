@@ -87,7 +87,9 @@ export function DirectorIntelligence({
             }
           : {
               question: text,
-              note: `No advisory response (${outcome.status}: ${outcome.reason}).`,
+              note: outcome.reason === "TIMEOUT_OUTCOME_UNKNOWN"
+                ? "The model exceeded the response deadline. The estimated cost remains reserved; no automatic retry was made. Further requests are paused until the charge is reviewed."
+                : `No advisory response (${outcome.status}: ${outcome.reason}).`,
               response: null,
             },
       ]);
@@ -145,7 +147,7 @@ export function DirectorIntelligence({
           {trial && <div className="space-y-1 rounded border p-3">
             <h3 className="font-semibold">One-credit AI test allowance</h3>
             <p>{trial.requestCount} test requests · {(trial.chargedMicros/1_000_000).toFixed(5)} credits charged or reserved · {Math.max(0,trial.capMicros-trial.chargedMicros)/1_000_000} remaining of {trial.capMicros/1_000_000} credits.</p>
-            <p>{trial.openCount || trial.unknownCount ? "Further requests paused pending usage reconciliation." : trial.ready ? "Test chat is available; no monthly renewal. Production AI stays disabled." : "Test chat is unavailable."}</p>
+            <p>{trial.openCount || trial.unknownCount ? "Further requests paused pending usage reconciliation. Check More → AI → Logs in Lovable for the matching request; do not retry before review." : trial.ready ? "Test chat is available; no monthly renewal. Production AI stays disabled." : "Test chat is unavailable."}</p>
           </div>}
           <h3 className="font-semibold">Standard USD-mode setup (not used by credit trial)</h3>
           <ul className="space-y-2">

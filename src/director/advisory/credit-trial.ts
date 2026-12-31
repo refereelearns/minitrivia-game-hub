@@ -15,7 +15,7 @@ export const creditTrial = {
   maxBudgetMicros: 1_000_000,
   maxInputBound: 50_000,
   maxOutputTokens: advisoryLimits.maxOutputTokens,
-  timeoutMs: 35_000,
+  timeoutMs: 100_000,
 } as const;
 
 const micros = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -54,12 +54,21 @@ export function trialAvailable(status:CreditStatus,credentialConfigured:boolean)
   return credentialConfigured&&status.enabled&&status.openCount===0&&status.unknownCount===0&&
     status.capMicros>status.chargedMicros&&status.capMicros<=creditTrial.maxBudgetMicros;
 }
-export async function boundedResponse<T>(work:Promise<T>,timeoutMs:number):Promise<T>{
+export class AdvisoryDeadlineError extends Error {
+  constructor() { super("Advisory deadline exceeded"); }
+}
+export async function boundedResponse<T>(work:(signal:AbortSignal)=>Promise<T>,timeoutMs:number):Promise<T>{
+  const abort = new AbortController();
   let timer:ReturnType<typeof setTimeout>|undefined;
   try {
-    return await Promise.race([work,new Promise<never>((_,reject)=>{
-      timer=setTimeout(()=>reject(new Error("Advisory deadline exceeded")),timeoutMs);
-    })]);
+    const deadline=new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>{
+        // Abort the gateway transport as well as our wait. Billing may still occur.
+        reject(new AdvisoryDeadlineError());
+        abort.abort();
+      },timeoutMs);
+    });
+    return await Promise.race([work(abort.signal),deadline]);
   } finally { if(timer!==undefined)clearTimeout(timer); }
 }
 export async function runCreditTrial(deps:{status:CreditStatus;credentialConfigured:boolean;constitution:string;
@@ -80,18 +89,24 @@ export async function runCreditTrial(deps:{status:CreditStatus;credentialConfigu
   }
   let result;
   try{
-    const provider=await deps.provider();
-    result=await boundedResponse(provider.complete({requestId,model:creditTrial.model,
-      instructions:prompt.instructions,input:prompt.input,maxOutputTokens:bounds.outputBound}),deps.timeoutMs??creditTrial.timeoutMs);
-  }catch{
+    result=await boundedResponse(async signal=>{
+      const provider=await deps.provider();
+      if(signal.aborted)throw new AdvisoryDeadlineError();
+      return provider.complete({requestId,model:creditTrial.model,signal,
+        instructions:prompt.instructions,input:prompt.input,maxOutputTokens:bounds.outputBound});
+    },deps.timeoutMs??creditTrial.timeoutMs);
+  }catch(error){
     // Timeout/failure may still be billed: record unknown, charge reservation and stop further calls.
     await deps.ledger.settle({requestId,inputTokens:null,outputTokens:null});
-    return {status:"PROVIDER_ERROR",reason:"OUTCOME_UNKNOWN"};
+    return {status:"PROVIDER_ERROR",reason:error instanceof AdvisoryDeadlineError?"TIMEOUT_OUTCOME_UNKNOWN":"OUTCOME_UNKNOWN"};
   }
   const inputTokens=result.usage?.inputTokens??null,outputTokens=result.usage?.outputTokens??null;
   const actual=inputTokens===null||outputTokens===null?null:creditEstimateMicros(inputTokens,outputTokens);
   const valid=actual!==null&&inputTokens!==null&&outputTokens!==null&&inputTokens<=bounds.inputBound&&outputTokens<=bounds.outputBound;
-  await deps.ledger.settle({requestId,inputTokens:valid?inputTokens:null,outputTokens:valid?outputTokens:null});
+  // Preserve actual provider-reported token counts even when the estimate was exceeded.
+  // The database then marks the request UNKNOWN and charges the greater amount.
+  const reportable=actual!==null&&inputTokens!==null&&outputTokens!==null&&inputTokens<=2147483647&&outputTokens<=2147483647;
+  await deps.ledger.settle({requestId,inputTokens:reportable?inputTokens:null,outputTokens:reportable?outputTokens:null});
   if(!valid)return {status:"PROVIDER_ERROR",reason:"USAGE_UNKNOWN_OR_EXCEEDS_BOUNDS"};
   const parsed=parseAdvisoryResponse(result.text,contextRefs(context));
   if(!parsed.ok)return {status:"INVALID_RESPONSE",reason:parsed.error};

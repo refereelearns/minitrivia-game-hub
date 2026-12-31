@@ -25,6 +25,7 @@ export const gatewayAdvisoryProvider: AdvisoryProvider = {
           instructions: request.instructions,
           input: [{ role: "user", content: request.input }],
           max_output_tokens: request.maxOutputTokens,
+          reasoning: { effort: "low" },
           text: {
             format: {
               type: "json_schema",
@@ -34,22 +35,22 @@ export const gatewayAdvisoryProvider: AdvisoryProvider = {
             },
           },
         },
-        { maxRetries: 0, runId: request.requestId },
+        { maxRetries: 0, runId: request.requestId, ...(request.signal ? { signal: request.signal } : {}) },
       );
       let text = "";
       let usage = null;
-      let completed = false;
       for await (const event of stream) {
         if (event.type === "response.output_text.done") text = event.text;
-        if (event.type === "response.completed") {
-          completed = true;
+        if (event.type === "response.completed" || event.type === "response.incomplete") {
           const reported = event.response.usage;
           if (reported)
             usage = { inputTokens: reported.input_tokens, outputTokens: reported.output_tokens };
+          // Terminal event is enough; do not wait indefinitely for the stream to close.
+          // Incomplete text must never be treated as a successful response.
+          return { text: event.type === "response.completed" ? text : "", usage };
         }
       }
-      if (!completed) throw new AdvisoryProviderError("Response did not complete.", "UNKNOWN");
-      return { text, usage };
+      throw new AdvisoryProviderError("Response did not complete.", "UNKNOWN");
     } catch (error) {
       if (error instanceof AdvisoryProviderError) throw error;
       // Only the error class is kept; provider details and prompts are never logged.
