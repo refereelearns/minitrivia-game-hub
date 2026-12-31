@@ -241,7 +241,7 @@ describe("Advisory context builder", () => {
 
 describe("Constitution and injection boundaries", () => {
   it("states the read-only role, priorities and unsettled matters", () => {
-    expect(CONSTITUTION_VERSION).toBe("director-constitution-v1");
+    expect(CONSTITUTION_VERSION).toBe("director-constitution-v2");
     for (const phrase of [
       "read-only",
       "Correctness",
