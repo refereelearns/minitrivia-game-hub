@@ -20,11 +20,11 @@ function QualityPanel({quality}:{quality:QualityReport}){
 function ReviewItem({item,index}:{item:ContentItem;index:number}){
  const p=item.payload,m=item.metadata;
  return <div className="mt-3 border-t pt-2 text-sm">
-  <p className="text-xs text-muted-foreground">{index+1} · {typeof m.family==="string"?m.family:"Task"}{typeof m.difficulty==="number"?" · level "+m.difficulty:""}</p>
-  {typeof p.prompt==="string"&&Array.isArray(p.labels)?<>
-   <p>{p.prompt}</p><p className="font-semibold">{p.labels.map(String).join(" vs ")}</p>
-   {typeof m.winner==="number"&&<p>Answer: {String(p.labels[m.winner]??"")}</p>}
-   {typeof p.solution==="string"&&<p>{p.solution}</p>}
+  <p className="text-xs text-muted-foreground">{index+1} · {typeof m["family"]==="string"?m["family"]:"Task"}{typeof m["difficulty"]==="number"?" · level "+m["difficulty"]:""}</p>
+  {typeof p["prompt"]==="string"&&Array.isArray(p["labels"])?<>
+   <p>{p["prompt"]}</p><p className="font-semibold">{p["labels"].map(String).join(" vs ")}</p>
+   {typeof m["winner"]==="number"&&<p>Answer: {String(p["labels"][m["winner"]]??"")}</p>}
+   {typeof p["solution"]==="string"&&<p>{p["solution"]}</p>}
   </>:<pre className="whitespace-pre-wrap break-words text-xs">{JSON.stringify(p,null,2)}</pre>}
  </div>;
 }

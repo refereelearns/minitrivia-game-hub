@@ -30,7 +30,7 @@ describe("Universal content quality",()=>{
   expect(await digestSnapshot(text+" ")).not.toBe(await digestSnapshot(text));
  });
  it("rejects altered displayed values, changed dates, duplicate reserves and scheduled fingerprints",()=>{
-  const changed=make();changed.days[0]!.items[0]!.payload.values=[0,1];
+  const changed=make();changed.days[0]!.items[0]!.payload["values"]=[0,1];
   expect(runContentQuality(changed,mathPublishingAdapter,rules,new Set()).passed).toBe(false);
   const date=make();date.days[0]!.day="2027-01-05";
   expect(runContentQuality(date,mathPublishingAdapter,rules,new Set()).passed).toBe(false);
