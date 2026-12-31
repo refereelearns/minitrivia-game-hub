@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, dayNumber, requireMonday } from "./calendar";
+import { addDays, requireMonday } from "./calendar";
 
 /** Versioned, typed templates. No model calls, eval, or arbitrary expression strings. */
 type R = { kind:"r"; n:number; d:number };
@@ -71,7 +71,7 @@ const templates:Template[]=[
  t("ratios","shared-part",2,(n,m)=>spec("Which ratio is larger?",n+":"+m,r(n,m),(n+1)+":"+(m+1),r(n+1,m+1),"Compare the quotients, not the sums.")),
  t("ratios","scaled",3,(n,m)=>spec("Which ratio is larger?",(2*n)+":"+(2*m+1),r(2*n,2*m+1),(n+1)+":"+(m+1),r(n+1,m+1),"Cross-multiply or simplify.")),
  t("unit-conversion","length",1,(n,m)=>spec("Which length is greater?",(n/10).toFixed(1)+" km",r(100*n),(100*n+10*m)+" m",r(100*n+10*m),"Convert kilometres into metres.")),
- t("unit-conversion","time",2,(n,m)=>spec("Which duration is longer?",n+" min "+m+" s",r(60*n+m),(n-1)+" min "+(60+m-1)+" s",r(60*(n-1)+60+m-1),"Convert both durations into seconds.")),
+ t("unit-conversion","time",2,(n,m)=>spec("Which duration is longer?",n+" min "+m+" s",r(60*n+m),(n-1)+" min 59 s",r(60*(n-1)+59),"Convert both durations into seconds.")),
  t("average-speed","equal-distance",3,(n,m)=>{const a=10*m,b=10*(m+2);return spec("Which average speed is higher? Equal-distance legs.",""+a+" and "+b+" km/h",r(2*a*b,a+b),10*(m+1)+" km/h constant",r(10*(m+1)),"Equal distances use the harmonic mean.");}),
  t("average-speed","equal-time-vs-distance",4,(n,m)=>{const a=10*m,b=10*(m+2);return spec("Which average speed is higher?",""+a+"/"+b+" km/h, equal time",r(a+b,2),(a+10)+"/"+(b+10)+" km/h, equal distance",r(2*(a+10)*(b+10),a+b+20),"Equal time uses arithmetic mean; equal distance uses harmonic mean.");}),
  t("weighted-average","two-weights",3,(n,m)=>spec("Which mean is higher?",n+" (×2), "+m+" (×1)",r(2*n+m,3),n+" and "+(m+3)+" (equal)",r(n+m+3,2),"Divide the weighted sum by total weight.")),
@@ -155,8 +155,10 @@ export function validateMathV1Plan(plan:MathDraftPlan,excluded:ReadonlySet<strin
   if(seen.has(q.fingerprint))issues.push("Repeated comparison: "+q.id);
   seen.add(q.fingerprint);
   const parts=q.id.split(":");const serial=Number(parts.pop());const seed=parts.slice(0,-2).join(":");
-  const expected=generateMathV1Candidate(q.templateId,seed,serial,q.winner);
-  if(!expected||JSON.stringify(q)!==JSON.stringify(expected))issues.push("Canonical computation mismatch: "+q.id);
+  try {
+   const expected=generateMathV1Candidate(q.templateId,seed,serial,q.winner);
+   if(!expected||JSON.stringify(q)!==JSON.stringify(expected))issues.push("Canonical computation mismatch: "+q.id);
+  }catch{issues.push("Invalid template identity: "+q.id);}
   if(count(all,"family",q.family)>7||count(all,"templateId",q.templateId)>2)issues.push("Weekly quota exceeded: "+q.id);
  }
  for(const [i,d] of plan.days.entries()){

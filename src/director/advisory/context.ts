@@ -60,6 +60,12 @@ export function buildAdvisoryContext(scope: string, sources: ContextSources): Ad
         capabilities: game.capabilities,
       }),
     });
+    if(game.id==="math-decide") candidates.push({
+      ref:"preview:math-decide-v1",
+      label:"VERIFIED_IMPLEMENTATION_FACT",
+      provenance:"Read-only Math Decide v1 draft generator and Production tab",
+      content:"Administrator may manually generate a provisional Math Decide week in Production → Generate Math Decide week. The generator supports 25 typed families, numeric rule validation and exact comparisons; no AI request. It reads the latest supported draft, is separate from locked production integration, and does not publish or prove full historical uniqueness.",
+    });
     const readiness = sources.readiness.find((result) => result.gameId === game.id);
     if (readiness)
       candidates.push({

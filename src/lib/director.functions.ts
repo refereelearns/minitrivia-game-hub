@@ -98,3 +98,18 @@ export const getDirectorProductionPreview = createServerFn({ method: "POST" })
       throw new Error("Preview week must be within the next eight weeks.");
     return previewWeeklyProduction(week);
   });
+
+/** Read-only Math Decide v1 draft preview. No AI, persistent writes or publication. */
+export const getMathV1DraftPreview = createServerFn({ method:"POST" })
+ .middleware([requireSupabaseAuth])
+ .inputValidator(z.object({week:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict())
+ .handler(async ({context,data})=>{
+   const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
+   await requireDirectorAdministrator(context.supabase,context.userId);
+   const {nextMonday,dayNumber}=await import("@/director/production/calendar");
+   const next=nextMonday(new Date()),week=data.week??next;
+   if(dayNumber(week)<dayNumber(next)||dayNumber(week)>dayNumber(next)+56)
+     throw new Error("Preview week must be within the next eight weeks.");
+   const {previewMathV1}=await import("@/director/production/math-v1-preview.server");
+   return previewMathV1(context.supabase,week);
+ });
