@@ -38,7 +38,7 @@ export function DirectorDashboard() {
   const readiness = useMutation({
     mutationFn: () => check(),
     onSuccess: async () => {
-      setOperation("Readiness recorded: BLOCKED. No AI requests were made.");
+      setOperation("Automation readiness recorded: BLOCKED. Manual Production remains separate. No AI requests were made.");
       await queryClient.invalidateQueries({ queryKey: ["director"] });
     },
     onError: () => setOperation("Readiness check failed. Check administrator access."),
@@ -52,6 +52,7 @@ export function DirectorDashboard() {
     },
     onError: () => setOperation("Export failed. No JSON was exported."),
   });
+  const manualGames=data.manualPublishingGameIds??[];
   const gameIds = data.games.map((game) => game.id);
   const total =
     section === "rules"
@@ -82,7 +83,7 @@ export function DirectorDashboard() {
         </div>
       </header>
       <p className="text-sm text-muted-foreground">
-        Production planning preview is available. Advisory test availability is shown in Director Intelligence. Public content generation, scheduling and publishing remain disabled.
+        Manual Production is available for connected games. Advisory test availability is shown in Director Intelligence. Automated generation, scheduling and publishing remain disabled; public daily content requires explicit owner approval.
       </p>
       <Tabs
         value={section}
@@ -107,8 +108,8 @@ export function DirectorDashboard() {
           <div className="grid gap-4 sm:grid-cols-3">
             {[
               ["Registered games", data.games.length],
-              ["Configured games", 0],
-              ["Unconfigured games", data.games.length],
+              ["Manual Production adapters", manualGames.length],
+              ["Games awaiting an adapter", data.games.length-manualGames.length],
               ["Draft rule versions", data.totals.draftCount],
               ["AI requests", data.totals.aiRequestCount],
               ["AI cost (USD)", data.totals.aiCostUsd],
@@ -127,8 +128,8 @@ export function DirectorDashboard() {
             </CardHeader>
             <CardContent className="space-y-2">
               <p>AI generation: DISABLED · Budget: $0</p>
-              <p>Scheduling: DISABLED · Publishing: DISABLED</p>
-              <p>Human approval required. Game-specific rule validation: NOT_IMPLEMENTED.</p>
+              <p>Automatic scheduling and publishing: DISABLED.</p>
+              <p>Manual Production validates connected games and requires human approval. Legacy readiness checks below describe automation only.</p>
             </CardContent>
           </Card>
           <h2 className="text-lg font-semibold">Most recent administrative operations</h2>
@@ -165,7 +166,7 @@ export function DirectorDashboard() {
                     {game.category} / {game.world}
                   </TableCell>
                   <TableCell>
-                    DISABLED<p className="text-xs">Existing gameplay available</p>
+                    {manualGames.includes(game.id)?"MANUAL PRODUCTION":"ADAPTER PENDING"}<p className="text-xs">Existing gameplay available · Automation disabled</p>
                   </TableCell>
                   <TableCell>
                     {data.totals.draftGameIds.includes(game.id) ? "DRAFT only" : "UNCONFIGURED"}
@@ -177,7 +178,7 @@ export function DirectorDashboard() {
           {data.games.map((game) => (
             <Card key={game.id}>
               <CardHeader>
-                <CardTitle>{game.name} capabilities</CardTitle>
+                <CardTitle>{game.name} · Automation readiness</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
                 {Object.entries(game.capabilities).map(([name, status]) => (
@@ -185,7 +186,7 @@ export function DirectorDashboard() {
                     {name}: {status}
                   </p>
                 ))}
-                <p>Available Director capabilities: none</p>
+                <p>{manualGames.includes(game.id)?"Manual content validation and publishing available in Production.":"Manual Production adapter pending."}</p>
               </CardContent>
             </Card>
           ))}

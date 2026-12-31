@@ -3,6 +3,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { catalog } from "@/games/catalog";
 import { projectRegistry } from "../registry";
 import { settingsSchema, policySchema, parseRuleImport } from "../schemas";
+import {publishingAdapter} from "../publishing/registry";
 import { checkDirectorReadiness } from "../orchestrator";
 // Client is request-scoped and reads with the authenticated caller's RLS.
 export async function loadDirector(client: SupabaseClient<Database>, page: number) {
@@ -51,6 +52,7 @@ export async function loadDirector(client: SupabaseClient<Database>, page: numbe
   };
   return {
     games,
+    manualPublishingGameIds:games.filter(g=>publishingAdapter(g.id)).map(g=>g.id),
     config,
     rules: rules.data,
     audit: audit.data,
