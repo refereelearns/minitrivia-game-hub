@@ -31,7 +31,7 @@ export function SynonymsV2({day,challenges,practice=false}:{day:string;challenge
  },[day,practice]);
  useEffect(()=>{
   sync();if(practice)return;
-  const onStorage=(e:StorageEvent)=>{if(e.key===v2Key(day)||e.key===null)sync();};
+  const onStorage=(e:StorageEvent)=>{if(e.key===v2Key(day)||e.key===null){setInput("");sync();}};
   window.addEventListener("storage",onStorage);window.addEventListener("focus",sync);
   return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",sync);};
  },[day,practice,sync]);
@@ -78,6 +78,6 @@ export function SynonymsV2({day,challenges,practice=false}:{day:string;challenge
     <AnswerList key={challenge.word} challenge={challenge}/>
     {complete?<><h3>Challenge complete</h3><strong className="syn-total">{totalV2Score(run)} / 330 pts</strong><div>{run.answers.map((a,i)=><p key={i}>{run.challenges[i]!.word}: {a.matched??(a.timedOut?"Timeout":a.input)} · {a.basePoints+a.speedBonus} pts</p>)}</div></>:<button className="syn-action" onClick={()=>void move("next")}>Next word →</button>}
    </>}
-  <details className="syn-scoring"><summary>How scoring works</summary><p>Correct answers earn 10, 25, 50, 75 or 100 points based on the published rarity tier. Up to 10 speed points are added only for accepted answers. Unknown answers and timeouts earn zero.</p></details>
+  <details className="syn-scoring"><summary>How scoring works</summary><p>Correct answers earn 10, 25, 50, 75 or 100 points based on the published rarity tier. Up to 10 speed points are added only for accepted answers. Unknown answers and timeouts earn zero.</p><p>Lexical data: <a href="https://en.wiktionary.org/" target="_blank" rel="noreferrer">Wiktionary contributors</a>, <a href="https://wordnet.princeton.edu/" target="_blank" rel="noreferrer">Princeton WordNet 3.0</a> and <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noreferrer">wordfreq 3.1.1</a>. Editorial selection and scoring adapted for Minitrivia; derived lexical data under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="https://github.com/refereelearns/minitrivia-game-hub/blob/main/docs/SYNONYMS_V2.md" target="_blank" rel="noreferrer">Sources and notices</a>.</p></details>
  </section>;
 }

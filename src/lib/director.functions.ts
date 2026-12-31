@@ -135,16 +135,16 @@ export const loadDirectorPublishingDraft=createServerFn({method:"GET"})
  });
 export const generateDirectorPublishingDraft=createServerFn({method:"POST"})
  .middleware([requireSupabaseAuth])
- .inputValidator(z.object({gameId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),week:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict())
+ .inputValidator(z.object({gameId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),week:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),excludedWords:z.array(z.string().regex(/^[a-z]+(?:-[a-z]+)*$/).max(40)).max(100).optional()}).strict())
  .handler(async ({context,data})=>{
    const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
    await requireDirectorAdministrator(context.supabase,context.userId);
    const {generatePublishingDraft}=await import("@/director/publishing/service.server");
-   return generatePublishingDraft(context.supabase,context.userId,data.gameId,data.week);
+   return generatePublishingDraft(context.supabase,context.userId,data.gameId,data.week,data.excludedWords);
  });
 export const approveDirectorPublishingDraft=createServerFn({method:"POST"})
  .middleware([requireSupabaseAuth])
- .inputValidator(z.object({id:z.string().uuid(),digest:z.string().regex(/^[0-9a-f]{64}$/),confirmed:z.literal(true)}).strict())
+ .inputValidator(z.object({id:z.string().uuid(),digest:z.string().regex(/^[0-9a-f]{64}$/),confirmed:z.literal(true),reviewedItemIds:z.array(z.string().min(1).max(200)).max(100).optional()}).strict())
  .handler(async ({context,data})=>{
    const {requireDirectorAdministrator}=await import("@/director/server/authorization.server");
    await requireDirectorAdministrator(context.supabase,context.userId);

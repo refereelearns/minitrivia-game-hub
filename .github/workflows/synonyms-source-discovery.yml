@@ -1,8 +1,6 @@
 name: Synonyms source discovery
 on:
-  push:
-    branches: [feature/director-synonyms-v2]
-    paths: ["scripts/synonyms-source-discovery.py", "scripts/synonyms-thesaurus-discovery.py", ".github/workflows/synonyms-source-discovery.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

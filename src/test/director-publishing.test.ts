@@ -41,7 +41,8 @@ describe("Universal content quality",()=>{
  });
  it("fails closed for unconnected games and unsupported rules",()=>{
   expect(publishingAdapter("math-decide")).toBe(mathPublishingAdapter);
-  expect(publishingAdapter("synonyms")).toBeUndefined();
+  expect(publishingAdapter("synonyms")).toBeDefined();
+  expect(publishingAdapter("estimate-the-summit")).toBeUndefined();
   expect(()=>mathPublishingAdapter.generate("2027-01-04",4,{...rules,version:"unknown"},[],"test")).toThrow();
  });
 });

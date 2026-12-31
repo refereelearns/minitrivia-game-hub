@@ -66,6 +66,7 @@ export function buildAdvisoryContext(scope: string, sources: ContextSources): Ad
       provenance:"Math Decide v1 generator and universal publishing workflow",
       content:"Administrator may generate and save an immutable Math Decide draft in Production → Generate Math Decide week. The Quality Engine checks exact template comparisons, displayed values, quotas and scheduled fingerprints. Only an explicit administrator Approve & Schedule action after revalidation releases future daily content. Current and past days are immutable. Other games need content/delivery adapters. No automated weekly job or semantic historical uniqueness proof exists.",
     });
+    if(game.id==="synonyms") candidates.push({ref:"preview:synonyms-v2",label:"VERIFIED_IMPLEMENTATION_FACT",provenance:"Synonyms v2 source-backed publishing adapter and delivery contract",content:"Production → Generate Synonyms week selects 21 words plus 3 reserves from a finite bank of dictionary-backed candidates with recorded corpus frequencies and WordNet word classes. The owner must independently review each word and answer before scheduling. No AI call, automatic replenishment or automatic approval is performed. V2 is delivered on scheduled dates; missing dates use legacy V1."});
     const readiness = sources.readiness.find((result) => result.gameId === game.id);
     if (readiness)
       candidates.push({

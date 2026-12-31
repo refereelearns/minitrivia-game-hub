@@ -4,6 +4,8 @@ import {catalog} from "@/games/catalog";
 import {questionsFor} from "@/games/math-decide/daily";
 import {addDays,dayNumber,nextMonday,requireMonday} from "../production/calendar";
 import {checkMathV1Rules,mathV1Fingerprint} from "../production/math-v1";
+import {challenges as legacySynonyms} from "@/games/synonyms/questions";
+import {synonymFingerprint,synonymReviewComplete,SynonymsSourceShortage} from "./synonyms-adapter";
 import {publishingAdapter} from "./registry";
 import {digestSnapshot,parseSnapshot,draftStatusSchema,qualityVersion,type ContentSnapshot,type QualityReport} from "./contracts";
 import {runContentQuality} from "./quality";
@@ -40,6 +42,7 @@ async function loadInputs(client:Client,gameId:string,week:string){
   for(let i=0;i<span;i++)for(const q of questionsFor(addDays(first,i)))history.add(mathV1Fingerprint(q.labels));
   for(const example of Object.values(rules.families)){const sides=example.split(" vs ");if(sides.length===2)history.add(mathV1Fingerprint(sides));}
  }
+ if(gameId==="synonyms")for(const q of legacySynonyms)history.add(synonymFingerprint(q.word));
  return {ruleVersion:rule.data.version,rules:rule.data.rules,history};
 }
 function blockedReport(message:string):QualityReport{
@@ -76,14 +79,14 @@ export async function getPublishingDraft(client:Client,id:string){
  const row=await loadPlan(client,id),snapshot=await verifiedSnapshot(row),status=draftStatusSchema.parse(row.status);
  return {id:row.id,status,snapshotText:row.snapshot_json,digest:row.digest,approvedAt:row.approved_at,quality:status==="DRAFT"?await checkDraft(client,row,snapshot):null};
 }
-export async function generatePublishingDraft(client:Client,actor:string,gameId:string,requestedWeek?:string){
+export async function generatePublishingDraft(client:Client,actor:string,gameId:string,requestedWeek?:string,excludedWords:readonly string[]=[]){
  const adapter=requireAdapter(gameId),week=futureWeek(requestedWeek);
  const [input,conflict]=await Promise.all([loadInputs(client,gameId,week),client.from("game_director_content_plans").select("id").eq("game_id",gameId).eq("week_start",week).eq("status","SCHEDULED").limit(1).maybeSingle()]);
  if(conflict.error)throw new Error("Unable to check schedule conflict.");
  if(conflict.data)return {kind:"BLOCKED" as const,quality:blockedReport("A plan is already scheduled for that week.")};
  let snapshot:ContentSnapshot;
- try{snapshot=adapter.generate(week,input.ruleVersion,input.rules,[...input.history],crypto.randomUUID());}
- catch{return {kind:"BLOCKED" as const,quality:blockedReport("Could not generate a complete draft without relaxing the required constraints.")};}
+ try{snapshot=adapter.generate(week,input.ruleVersion,input.rules,[...input.history,...(gameId==='synonyms'?excludedWords.map(synonymFingerprint):[])],crypto.randomUUID());}
+ catch(e){return {kind:"BLOCKED" as const,quality:blockedReport(e instanceof SynonymsSourceShortage?e.message:"Could not generate a complete draft without relaxing the required constraints.")};}
  const snapshotText=JSON.stringify(snapshot);
  snapshot=parseSnapshot(snapshotText);
  const quality=runContentQuality(snapshot,adapter,input.rules,input.history);
@@ -94,10 +97,11 @@ export async function generatePublishingDraft(client:Client,actor:string,gameId:
  if(saved.error||!saved.data)throw new Error("Draft could not be saved.");
  return {kind:"DRAFT" as const,draft:{id:saved.data,status:"DRAFT" as const,snapshotText,digest,approvedAt:null,quality}};
 }
-export async function approvePublishingDraft(client:Client,actor:string,input:{id:string;digest:string;confirmed:true}){
+export async function approvePublishingDraft(client:Client,actor:string,input:{id:string;digest:string;confirmed:true;reviewedItemIds?:string[]}){
  const row=await loadPlan(client,input.id),snapshot=await verifiedSnapshot(row);
  if(row.digest!==input.digest)throw new Error("Review the current immutable draft before approval.");
  if(row.status==="SCHEDULED")return {kind:"SCHEDULED" as const,id:row.id,week:row.week_start,approvedAt:row.approved_at};
+ if(!synonymReviewComplete(snapshot,input.reviewedItemIds))return {kind:"BLOCKED" as const,quality:blockedReport("Review and confirm all 21 daily words and three reserves, including every answer and its context, before scheduling.")};
  const quality=await checkDraft(client,row,snapshot);
  if(!quality.passed)return {kind:"BLOCKED" as const,quality};
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
