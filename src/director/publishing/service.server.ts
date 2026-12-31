@@ -97,7 +97,7 @@ export async function generatePublishingDraft(client:Client,actor:string,gameId:
  if(saved.error||!saved.data)throw new Error("Draft could not be saved.");
  return {kind:"DRAFT" as const,draft:{id:saved.data,status:"DRAFT" as const,snapshotText,digest,approvedAt:null,quality}};
 }
-export async function approvePublishingDraft(client:Client,actor:string,input:{id:string;digest:string;confirmed:true;reviewedItemIds?:string[]}){
+export async function approvePublishingDraft(client:Client,actor:string,input:{id:string;digest:string;confirmed:true;reviewedItemIds?:string[]|undefined}){
  const row=await loadPlan(client,input.id),snapshot=await verifiedSnapshot(row);
  if(row.digest!==input.digest)throw new Error("Review the current immutable draft before approval.");
  if(row.status==="SCHEDULED")return {kind:"SCHEDULED" as const,id:row.id,week:row.week_start,approvedAt:row.approved_at};
