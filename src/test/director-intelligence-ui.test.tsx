@@ -22,6 +22,7 @@ const server = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/director.functions", () => server);
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/content.functions", () => ({ getPublicDailyContent: vi.fn() }));
 
 const games = projectRegistry(catalog);
 const policy = {
