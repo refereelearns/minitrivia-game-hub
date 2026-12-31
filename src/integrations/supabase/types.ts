@@ -128,6 +128,115 @@ export type Database = {
         }
         Relationships: []
       }
+      game_director_content_days: {
+        Row: {
+          adapter_version: string
+          day: string
+          game_id: string
+          payload: NonNullable<Json>
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adapter_version: string
+          day: string
+          game_id: string
+          payload: NonNullable<Json>
+          plan_id: string
+        }
+        Update: {
+          adapter_version?: string
+          day?: string
+          game_id?: string
+          payload?: NonNullable<Json>
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_director_content_days_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "game_director_content_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_director_content_fingerprints: {
+        Row: {
+          fingerprint: string
+          game_id: string
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fingerprint: string
+          game_id: string
+          plan_id: string
+        }
+        Update: {
+          fingerprint?: string
+          game_id?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_director_content_fingerprints_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "game_director_content_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_director_content_plans: {
+        Row: {
+          adapter_version: string
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          digest: string
+          game_id: string
+          id: string
+          quality_version: string | null
+          rule_version: number
+          snapshot_json: string
+          status: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          adapter_version: string
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by: string
+          digest: string
+          game_id: string
+          id?: string
+          quality_version?: string | null
+          rule_version: number
+          snapshot_json: string
+          status?: string
+          week_start: string
+        }
+        Update: {
+          adapter_version?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          digest?: string
+          game_id?: string
+          id?: string
+          quality_version?: string | null
+          rule_version?: number
+          snapshot_json?: string
+          status?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       game_director_credit_trial_policy: {
         Row: {
           cap_micros: number
@@ -439,6 +548,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      director_content_history: { Args: { _game_id: string }; Returns: Json }
+      director_content_save: {
+        Args: { _actor: string; _digest: string; _snapshot: string }
+        Returns: string
+      }
+      director_content_schedule: {
+        Args: {
+          _actor: string
+          _confirmed: boolean
+          _digest: string
+          _plan_id: string
+          _quality_version: string
+        }
+        Returns: Json
+      }
       director_record_decision: {
         Args: {
           _actor: string
@@ -507,6 +631,7 @@ export type Database = {
         Returns: undefined
       }
       director_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      game_content_today: { Args: { _game_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
