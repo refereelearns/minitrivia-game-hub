@@ -10,12 +10,15 @@ export interface Candidate {
   readonly evidence: Evidence;
   readonly source: string;
   readonly payload: unknown;
+  readonly answerSide?: 0 | 1;
 }
 export interface GameAdapter {
   readonly gameId: string;
   readonly dailyCount: number;
   readonly uniqueTopicsPerDay: boolean;
   readonly maxPatternPerDay: number;
+  readonly balanceSides?: boolean;
+  readonly neverRepeat?: boolean;
   pool(week: string): Candidate[];
   validate(candidate: Candidate): string[];
   legacy(day: string): Candidate[];

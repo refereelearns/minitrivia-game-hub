@@ -40,10 +40,10 @@ function legacyMathCandidate(q: Question): Candidate {
     source:"src/games/math-decide/daily.ts",payload:q};
 }
 function fromBank<T>(gameId: string, dailyCount: number, bank: readonly T[], convert: (item:T)=>Candidate,
-  check:(item:T)=>boolean, legacy:(day:string)=>Candidate[], uniqueTopicsPerDay=false): GameAdapter {
+  check:(item:T)=>boolean, legacy:(day:string)=>Candidate[], uniqueTopicsPerDay=false, neverRepeat=false): GameAdapter {
   const index = new Map<string,{item:T;candidate:Candidate}>();
   for (const item of bank) { const candidate=convert(item); if(!index.has(candidate.id)) index.set(candidate.id,{item,candidate}); }
-  return {gameId,dailyCount,uniqueTopicsPerDay,maxPatternPerDay:dailyCount,
+  return {gameId,dailyCount,uniqueTopicsPerDay,maxPatternPerDay:dailyCount,neverRepeat,
     pool:()=>[...index.values()].map(({item})=>convert(item)),
     validate(candidate) {
       const original=index.get(candidate.id);
@@ -53,7 +53,7 @@ function fromBank<T>(gameId: string, dailyCount: number, bank: readonly T[], con
     },legacy};
 }
 const adapters: GameAdapter[]=[
-  {gameId:"math-decide",dailyCount:mathCount,uniqueTopicsPerDay:false,maxPatternPerDay:2,
+  {gameId:"math-decide",dailyCount:mathCount,uniqueTopicsPerDay:false,maxPatternPerDay:2,balanceSides:true,
     pool:week=>Array.from({length:320},(_,i)=>makeMathCandidate(week,i)),
     validate:validateMath,legacy:day=>legacyMath(day).map(legacyMathCandidate)},
   fromBank("synonyms",1,challenges,synonym,c=>{
@@ -75,7 +75,7 @@ const adapters: GameAdapter[]=[
     a.questions.every(q=>!!q.prompt && !!q.explanation && Number.isFinite(q.answer) &&
       (q.type==="choice" ? Number.isInteger(q.answer) && q.answer>=0 && q.answer<q.choices.length && q.points===100 :
         q.answer>0 && q.points===(q.type==="year"?150:250))),
-    day=>(getDailyArtworks(new Date(day+"T00:00:00Z"))??[]).map(art)),
+    day=>(getDailyArtworks(new Date(day+"T00:00:00Z"))??[]).map(art),false,true),
 ];
 /** Match the authoritative catalog rather than creating a second list of games. */
 export function adaptersFor(gameIds: readonly string[]): GameAdapter[] {

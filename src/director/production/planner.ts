@@ -28,9 +28,17 @@ export function reconstructHistory(week:string,adapters:readonly GameAdapter[],l
     // Existing schedules predate the Director; this is reconstruction, not confirmed publication.
     if(day<"2026-11-27") continue;
     for(const a of adapters){
+      if(a.neverRepeat) continue;
       if(a.gameId==="synonyms" && day<"2026-11-30") continue;
       for(const c of a.legacy(day)) result.push({gameId:a.gameId,day,fingerprint:c.fingerprint,pattern:c.pattern});
     }
+  }
+  // Art Auction has a finite dated bank; preserve every historical scheduled work.
+  for(const a of adapters.filter(a=>a.neverRepeat)){
+    const first="2026-12-01";
+    const days=Math.max(0,Math.min(365,dayNumber(week)-dayNumber(first)));
+    for(let i=0;i<days;i++){const day=addDays(first,i);for(const c of a.legacy(day))
+      result.push({gameId:a.gameId,day,fingerprint:c.fingerprint,pattern:c.pattern});}
   }
   return result;
 }
@@ -57,18 +65,20 @@ export function buildWeeklyPlan(week:string,adapters:readonly GameAdapter[],hist
   const used=new Map<string,Set<string>>();
   const select=(a:GameAdapter,day:string,count:number,target:number|null,strictHistoryDay?:string)=>{
     const chosen:Candidate[]=[]; const set=used.get(a.gameId)??new Set<string>(); used.set(a.gameId,set);
-    const exact=new Set(recent(memory,strictHistoryDay??day,policy.exactRepeatDays).filter(h=>h.gameId===a.gameId).map(h=>h.fingerprint));
+    const exact=new Set((a.neverRepeat?memory:recent(memory,strictHistoryDay??day,policy.exactRepeatDays)).filter(h=>h.gameId===a.gameId).map(h=>h.fingerprint));
     // Reserve must remain unused throughout the entire plan, and safe for Monday.
     const patterns=new Map<string,number>();
     for(const h of recent(memory,day,policy.patternWindowDays)) if(h.gameId===a.gameId)
       patterns.set(h.pattern,(patterns.get(h.pattern)??0)+1);
     while(chosen.length<count){
       const dayPatterns=new Map<string,number>(); const topics=new Set<string>();
-      for(const c of chosen){dayPatterns.set(c.pattern,(dayPatterns.get(c.pattern)??0)+1);topics.add(c.topic);}
+      const sideCounts=[0,0];
+      for(const c of chosen){dayPatterns.set(c.pattern,(dayPatterns.get(c.pattern)??0)+1);topics.add(c.topic);if(c.answerSide!==undefined)sideCounts[c.answerSide]=(sideCounts[c.answerSide]??0)+1;}
       const score=(c:Candidate)=> (patterns.get(c.pattern)??0)*4+
         (dayPatterns.get(c.pattern)??0)*10+(target===null||c.difficulty===null?0:Math.abs(c.difficulty-target)*3);
       const possible=(pools.get(a.gameId)??[]).filter(c=>!set.has(c.fingerprint)&&!exact.has(c.fingerprint)&&
-        (!a.uniqueTopicsPerDay||!topics.has(c.topic))&&(dayPatterns.get(c.pattern)??0)<a.maxPatternPerDay)
+        (!a.uniqueTopicsPerDay||!topics.has(c.topic))&&(dayPatterns.get(c.pattern)??0)<a.maxPatternPerDay&&
+        (!a.balanceSides||(c.answerSide!==undefined&&(sideCounts[c.answerSide]??0)<Math.ceil(count/2))))
         .sort((x,y)=>score(x)-score(y)||stableHash(day+x.id)-stableHash(day+y.id)||x.id.localeCompare(y.id,"en"));
       const item=possible[0]; if(!item) break;
       chosen.push(item);set.add(item.fingerprint);patterns.set(item.pattern,(patterns.get(item.pattern)??0)+1);

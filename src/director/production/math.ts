@@ -59,13 +59,14 @@ export function makeMathCandidate(week: string, serial: number): Candidate {
   }
   if (!Number.isFinite(x) || !Number.isFinite(y) || x===y) throw new Error("Invalid generated comparison");
   // Explanations identify values or expressions and remain interpretable when sides swap.
-  const swap = (weekIndex + serial) % 3 === 0;
+  const swap = ((Math.imul(weekIndex + serial + 1, 0x45d9f3b) >>> 8) & 1) === 0;
   if (family === "rectangle") solution = left + " = " + x + "; " + right + " = " + y + " square units.";
   if (family === "ratio") solution = left + " = " + x.toFixed(5) + "; " + right + " = " + y.toFixed(5) + ".";
   const payload: Question = { prompt, labels: swap ? [right,left] : [left,right],
     values: swap ? [y,x] : [x,y], solution };
   return {gameId:"math-decide",id:"math:"+week+":"+serial,pattern:family,topic:family,
-    fingerprint:mathFingerprint(payload),difficulty,evidence:"COMPUTED",source:"director/math-v1",payload};
+    fingerprint:mathFingerprint(payload),difficulty,evidence:"COMPUTED",source:"director/math-v1",payload,
+    answerSide:payload.values[0]>payload.values[1]?0:1};
 }
 export function mathFingerprint(q: Question): string {
   return JSON.stringify([q.prompt.trim().toLowerCase(), [...q.labels].map((s) => s.normalize("NFKC").replace(/\s+/g,"").toLowerCase()).sort()]);
