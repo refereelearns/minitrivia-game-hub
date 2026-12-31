@@ -82,7 +82,7 @@ export function DirectorIntelligence({
         outcome.status === "OK"
           ? {
               question: text,
-              note: "Advisory response. Recommendations only; nothing was changed.",
+              note: "Advisory response. Recommendations only; nothing was changed." + (outcome.costCredits === undefined ? "" : ` Estimated usage: ${outcome.costCredits.toFixed(5)} credits.`),
               response: outcome.response,
             }
           : {
@@ -117,7 +117,8 @@ export function DirectorIntelligence({
   if (advisory.isError)
     return <p>Director Intelligence is unavailable. Check administrator access and try again.</p>;
   const data = advisory.data;
-  const ready = data.prerequisites.every((item) => item.met);
+  const trial = data.creditTrial;
+  const ready = trial?.ready === true || data.prerequisites.every((item) => item.met);
   const decisionValid =
     decision.title.trim() !== "" &&
     decision.statement.trim() !== "" &&
@@ -141,7 +142,12 @@ export function DirectorIntelligence({
             budget: ${data.policy.monthlyBudgetUsd}. Proposed future cap: $
             {data.policy.proposedMonthlyCapUsd} (not activated).
           </p>
-          <h3 className="font-semibold">Owner setup prerequisites</h3>
+          {trial && <div className="space-y-1 rounded border p-3">
+            <h3 className="font-semibold">One-credit AI test allowance</h3>
+            <p>{trial.requestCount} test requests · {(trial.chargedMicros/1_000_000).toFixed(5)} credits charged or reserved · {Math.max(0,trial.capMicros-trial.chargedMicros)/1_000_000} remaining of {trial.capMicros/1_000_000} credits.</p>
+            <p>{trial.openCount || trial.unknownCount ? "Further requests paused pending usage reconciliation." : trial.ready ? "Test chat is available; no monthly renewal. Production AI stays disabled." : "Test chat is unavailable."}</p>
+          </div>}
+          <h3 className="font-semibold">Standard USD-mode setup (not used by credit trial)</h3>
           <ul className="space-y-2">
             {data.prerequisites.map((item) => (
               <li key={item.id}>
@@ -192,7 +198,7 @@ export function DirectorIntelligence({
           <p className="text-sm text-muted-foreground">
             {ready
               ? "Nothing is sent until you press Send. Each request uses the context shown below."
-              : "Advisory is disabled. Nothing can be sent and no AI request is made until every prerequisite above is met."}{" "}
+              : "Advisory is disabled. No AI request is made until the credit trial or standard prerequisites are available."}{" "}
             The conversation is kept for this session only and is not stored.
           </p>
           {exchanges.map((exchange, index) => (

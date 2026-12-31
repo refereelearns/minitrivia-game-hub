@@ -14,8 +14,12 @@ import {
 } from "../advisory/config";
 import { CONSTITUTION_VERSION, DIRECTOR_CONSTITUTION } from "../advisory/constitution.server";
 import { runAdvisory } from "../advisory/controller";
+import { runCreditTrial, trialAvailable } from "../advisory/credit-trial";
+import { loadCreditTrialStatus, creditLedger } from "./credit-trial.server";
+import { z } from "zod";
 import {
   advisoryLimits,
+  advisoryResponseSchema,
   GLOBAL_SCOPE,
   type AskInput,
   type DecisionInput,
@@ -107,7 +111,7 @@ async function loadContext(client: Client, scope: string) {
   return buildAdvisoryContext(scope, sources);
 }
 export async function loadAdvisory(client: Client, scope: string) {
-  const [policy, context, usage, current, history] = await Promise.all([
+  const [policy, context, usage, current, history, creditTrial] = await Promise.all([
     loadPolicy(client),
     loadContext(client, scope),
     client.rpc("director_advisory_usage_summary"),
@@ -125,11 +129,13 @@ export async function loadAdvisory(client: Client, scope: string) {
       .order("created_at", { ascending: false })
       .order("id")
       .range(0, 49),
+    loadCreditTrialStatus(client),
   ]);
   if (usage.error || current.error || history.error) throw unavailable();
   return {
     scope,
     constitutionVersion: CONSTITUTION_VERSION,
+    creditTrial: { ...creditTrial, ready: trialAvailable(creditTrial, Boolean(process.env["LOVABLE_API_KEY"])) },
     model: ADVISORY_MODEL,
     policy,
     prerequisites: advisoryPrerequisites({
@@ -155,10 +161,19 @@ export async function loadAdvisory(client: Client, scope: string) {
   };
 }
 export async function askAdvisor(client: Client, actor: string, input: AskInput) {
-  const [policy, context] = await Promise.all([
+  const [policy, context, creditTrial] = await Promise.all([
     loadPolicy(client),
     loadContext(client, input.scope),
+    loadCreditTrialStatus(client),
   ]);
+  if (creditTrial.enabled) {
+    return runCreditTrial({
+      status:creditTrial,credentialConfigured:Boolean(process.env["LOVABLE_API_KEY"]),
+      constitution:DIRECTOR_CONSTITUTION,responseSchema:JSON.stringify(z.toJSONSchema(advisoryResponseSchema)),
+      provider:async ()=>(await import("../advisory/gateway.server")).gatewayAdvisoryProvider,
+      ledger:creditLedger(actor),
+    },context,input.question,input.requestId);
+  }
   return runAdvisory(
     {
       policy,
