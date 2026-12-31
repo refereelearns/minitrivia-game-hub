@@ -50,6 +50,13 @@
       "when": 1798711689485,
       "tag": "0006_director_credit_trial",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798716849882,
+      "tag": "0007_director_credit_trial_reconciliation",
+      "breakpoints": true
     }
   ]
 }
