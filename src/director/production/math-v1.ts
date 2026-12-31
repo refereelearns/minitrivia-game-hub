@@ -170,12 +170,13 @@ export function validateMathV1Plan(plan:MathDraftPlan,excluded:ReadonlySet<strin
  const left=main.filter(q=>q.winner===0).length;if(left<33||left>37)issues.push("Weekly side balance mismatch");
  return [...new Set(issues)];
 }
-export function planMathV1(week:string,rawRules:unknown,history:readonly string[]):MathDraftPlan{
+export function planMathV1(week:string,rawRules:unknown,history:readonly string[],variant?:string):MathDraftPlan{
  requireMonday(week);checkMathV1Rules(rawRules);
+ if(variant!==undefined&&!/^[a-z0-9-]{1,48}$/.test(variant))throw new Error("Invalid variant");
  const excluded=new Set(history);
  // Try independent deterministic orders; never relax rules to fill a shortage.
  for(let attempt=0;attempt<48;attempt++){
-  const seed=week+"-"+attempt,all:MathDraftItem[]=[],seen=new Set(excluded),days:MathDraftPlan["days"]=[],reserves:MathDraftItem[]=[];
+  const seed=week+(variant?"-"+variant:"")+"-"+attempt,all:MathDraftItem[]=[],seen=new Set(excluded),days:MathDraftPlan["days"]=[],reserves:MathDraftItem[]=[];
   const pick=(difficulty:number|null,day:MathDraftItem[],slot:number,side:0|1)=>{
    const pool=templates.filter(t=>(difficulty===null||t.difficulty===difficulty)&&count(all,"templateId",t.id)<2&&count(all,"family",t.family)<7&&
      count(day,"templateId",t.id)===0&&count(day,"family",t.family)<2&&(!powerGroup.has(t.family)||day.filter(q=>powerGroup.has(q.family)).length<2))
