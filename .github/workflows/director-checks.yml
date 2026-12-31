@@ -22,6 +22,6 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bun run test
+      - run: bun run test --maxWorkers=2
       - run: bunx tsc --noEmit
       - run: bun run build
