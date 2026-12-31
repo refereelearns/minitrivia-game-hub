@@ -108,7 +108,7 @@ export function displayedValue(family:string,prompt:string,label:string):number{
    a=captures(s,/^Ordered 2 of (\d+), no repeats$/);if(a)return 2*combinations(a[0]!,2);break;
  case "expected-value":
    a=captures(s,/^(\d+)% chance of \$(\d+)$/);if(a&&prompt.includes("Otherwise $0"))return a[0]!/100*a[1]!;
-   a=captures(s,/^(\d+)% \$(\d+), (\d+)% \$(\d+)$/);if(a&&a[0]!+a[2]!==100)break;
+   a=captures(s,/^(\d+)% \$(\d+), (\d+)% \$(\d+)$/);if(a&&(a[0]!+a[2]!)!==100)break;
    if(a)return a[0]!/100*a[1]!+a[2]!/100*a[3]!;break;
  }
  return fail();
