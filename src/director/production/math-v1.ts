@@ -188,10 +188,19 @@ export function planMathV1(week:string,rawRules:unknown,history:readonly string[
    }
   };
   for(let i=0;i<7;i++){
-   const items:MathDraftItem[]=[];const first=hash(seed+i)%2;
-   // Exactly 5/5, but not a predictable alternating sequence. Swap paired positions.
-   const sides:[0|1,0|1][] = Array.from({length:5},(_,k)=>hash(seed+i+":"+k)%2===first?[0,1]:[1,0]);
-   for(let j=0;j<10;j++)pick(targets[j]!,items,i*10+j,sides[Math.floor(j/2)]![j%2]!);
+   const items:MathDraftItem[]=[];
+   // Shuffle all ten positions, not paired positions: paired balancing leaks the next answer.
+   let sides:(0|1)[]=[];
+   for(let variant=0;variant<64;variant++){
+     const trial:(0|1)[]=Array.from({length:10},(_,k)=>k<5?0:1);
+     for(let k=9;k>0;k--){
+       const j=hash(seed+":"+i+":"+variant+":"+k)%(k+1);
+       [trial[k],trial[j]]=[trial[j]!,trial[k]!];
+     }
+     if(!/(0000|1111)/.test(trial.join(""))){sides=trial;break;}
+   }
+   if(sides.length!==10)break;
+   for(let j=0;j<10;j++)pick(targets[j]!,items,i*10+j,sides[j]!);
    days.push({day:addDays(week,i),items});
   }
   // Reserve quota counts toward conservative weekly family and template limits.
